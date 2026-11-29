@@ -18,6 +18,41 @@ read_env() {
   done
 }
 
+# Pulls a content repo that may carry uncommitted edits. Notes are edited in
+# place on the server, and git refuses to pull over a changed file even when
+# the incoming commit makes the very same change — which stopped the whole
+# restart. So the edits are stashed, the pull runs, and they are put back on
+# top. Edits that upstream already contains vanish in that merge; edits that
+# clash with upstream stay in the stash, and the folder is left on the pulled
+# version so the build never sees conflict markers.
+pull_content() {
+  local dir="$1"
+  if git -C "$dir" diff --quiet HEAD; then
+    git -C "$dir" pull
+    return
+  fi
+
+  echo "  Local changes found, setting them aside for the pull:"
+  git -C "$dir" status --short --untracked-files=no | sed 's/^/    /'
+  git -C "$dir" stash push --quiet -m "pull.sh $(date '+%Y-%m-%d %H:%M:%S')"
+
+  if ! git -C "$dir" pull; then
+    git -C "$dir" stash pop --quiet
+    echo "  Pull failed, local changes put back." >&2
+    return 1
+  fi
+
+  if git -C "$dir" stash pop --quiet; then
+    echo "  Local changes put back."
+  else
+    # A failed pop keeps the stash, so the reset loses nothing.
+    git -C "$dir" reset --hard --quiet
+    echo "  Warning: local changes clash with the pulled version." >&2
+    echo "  They are kept in the stash, and $dir is on the pulled version." >&2
+    echo "  To bring them back: git -C $dir stash pop" >&2
+  fi
+}
+
 echo "Pulling source..."
 git -C "$repo_dir" pull
 
@@ -55,7 +90,7 @@ echo "Pulling content..."
 for dir in "$repo_dir/public"/*/; do
   if [ -d "$dir/.git" ]; then
     echo "  Pulling $dir"
-    git -C "$dir" pull
+    pull_content "$dir"
   fi
 done
 
