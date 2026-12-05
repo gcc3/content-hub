@@ -116,16 +116,38 @@ const headFor = ({ path, title, description, image, structuredData }) => {
   ].filter(Boolean).join("\n    ");
 };
 
-// The head of a project page, and the head of the front page.
+// A page that lists projects, such as /apps: a CollectionPage whose items are
+// the project pages, so it reads as an index of the site and not as an app.
+const listLd = (list, projects) => ({
+  "@context": "https://schema.org",
+  "@type": "CollectionPage",
+  name: nameOf(list),
+  description: list.description,
+  url: absolute(list.path),
+  mainEntity: {
+    "@type": "ItemList",
+    itemListElement: projects.map((project, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: nameOf(project),
+      description: project.blurb,
+      url: absolute(project.path),
+    })),
+  },
+});
+
+// The head of a project page, of a list page, and of the front page.
 const projectHead = (project) => headFor({ ...project, structuredData: applicationLd(project) });
+
+const listHead = (list, projects) => headFor({ ...list, structuredData: listLd(list, projects) });
 
 const homeHead = (projects) => headFor({ ...HOME, structuredData: homeLd(projects) });
 
 // Every URL worth crawling, in the order they are listed on the site.
-const sitemap = (projects) => [
+const sitemap = (projects, lists = []) => [
   '<?xml version="1.0" encoding="UTF-8"?>',
   '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-  ...[HOME, ...projects].map((page) => `  <url>\n    <loc>${absolute(page.path)}</loc>\n  </url>`),
+  ...[HOME, ...lists, ...projects].map((page) => `  <url>\n    <loc>${absolute(page.path)}</loc>\n  </url>`),
   "</urlset>",
   "",
 ].join("\n");
@@ -139,4 +161,4 @@ const robots = () => [
   "",
 ].join("\n");
 
-module.exports = { HOME, SITE_NAME, SITE_URL, homeHead, projectHead, robots, sitemap };
+module.exports = { HOME, SITE_NAME, SITE_URL, homeHead, listHead, projectHead, robots, sitemap };

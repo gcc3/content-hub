@@ -2,7 +2,8 @@ import React, { useMemo, useState } from "react";
 import styles from "./sidebar.module.css";
 import { toNoteId, toNoteTitle, toCategoryTitle, toCategoryId } from "../../utils/text";
 import { parseContent } from "@utils/content";
-import { NOTES_LIMIT } from "@constants";
+import { BASE_PATH, NOTES_LIMIT } from "@constants";
+import { LISTS as PAGE_LISTS } from "@pages/projects";
 
 const APP_NAME = process.env.REACT_APP_NAME || "";
 const APP_SUBTITLE = process.env.REACT_APP_SUBTITLE || "";
@@ -12,6 +13,9 @@ const LINKS = (process.env.REACT_APP_LINKS || "").split(";").map(link => {
   const [name, url] = link.split("=").map(part => part.trim());
   return { name, url };
 }).filter(link => link.name && link.url);
+// The site's own list pages, such as /apps, opened in the same tab ahead of
+// the outside links. None when the deployment has no src/pages.
+const LIST_LINKS = (PAGE_LISTS || []).map(list => ({ name: list.name, url: `${BASE_PATH}${list.path}` }));
 
 const Sidebar = ({
   index = {},
@@ -230,10 +234,15 @@ const Sidebar = ({
         </div>
       )}
 
-      {LINKS && LINKS.length > 0 && (
+      {(LINKS.length > 0 || LIST_LINKS.length > 0) && (
         <div className={styles.linksContainer}>
           <div className={styles.linksLabel}>links</div>
           <div className={styles.links}>
+            {LIST_LINKS.map(link => (
+              <div key={link.url}>
+                <a href={link.url}>{link.name}</a>
+              </div>
+            ))}
             {LINKS.map(link => (
               <div key={link.name}>
                 <a href={link.url} target="_blank" rel="noopener">{link.name}</a>

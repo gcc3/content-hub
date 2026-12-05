@@ -182,9 +182,9 @@ define("EventSource", function EventSource() { return { close: noop, addEventLis
 /* eslint-disable global-require */
 const React = require("react");
 const { renderToStaticMarkup } = require("react-dom/server");
-const { PROJECTS } = require("@pages/projects");
+const { PROJECTS, LISTS = [] } = require("@pages/projects");
 const { PAGES } = require("@pages");
-const { homeHead, projectHead, robots, sitemap } = require("./seo");
+const { homeHead, listHead, projectHead, robots, sitemap } = require("./seo");
 const App = require("../App").default;
 /* eslint-enable global-require */
 
@@ -225,19 +225,27 @@ PROJECTS.forEach((project) => {
   write(`${project.slug}.html`, page(projectHead(project), renderToStaticMarkup(React.createElement(Page))));
 });
 
+LISTS.forEach((list) => {
+  const Page = PAGES[list.slug];
+  if (!Page) {
+    throw new Error(`no page component for ${list.slug}`);
+  }
+  write(`${list.slug}.html`, page(listHead(list, PROJECTS), renderToStaticMarkup(React.createElement(Page))));
+});
+
 // A page in src/pages with no entry in projects.js would be prerendered by
 // nobody and listed in no sitemap — quietly, which is the bad way to find out.
 const missing = Object.keys(PAGES).filter(
-  (slug) => !PROJECTS.some((project) => project.slug === slug),
+  (slug) => ![...PROJECTS, ...LISTS].some((entry) => entry.slug === slug),
 );
 if (missing.length) {
   throw new Error(`pages missing from src/pages/projects.js: ${missing.join(", ")}`);
 }
 
-fs.writeFileSync(path.join(PUBLIC_DIR, "sitemap.xml"), sitemap(PROJECTS), "utf8");
+fs.writeFileSync(path.join(PUBLIC_DIR, "sitemap.xml"), sitemap(PROJECTS, LISTS), "utf8");
 console.log("  public/sitemap.xml");
 
 fs.writeFileSync(path.join(PUBLIC_DIR, "robots.txt"), robots(), "utf8");
 console.log("  public/robots.txt");
 
-console.log(`Prerendered ${PROJECTS.length + 1} pages.`);
+console.log(`Prerendered ${PROJECTS.length + LISTS.length + 1} pages.`);

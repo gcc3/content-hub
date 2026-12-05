@@ -92,12 +92,21 @@ router.get('/', (req, res) => {
 // its words in it before the bundle arrives and takes over.
 const pagesDir = path.join(__dirname, 'pages');
 // A page is a folder that describes itself: src/pages also holds common/, which
-// is shared parts rather than anything with a URL.
+// is shared parts rather than anything with a URL. Its URL is the folder's name
+// unless its meta.json gives a slug — _apps is served at /apps.
+const slugOf = (name) => {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(pagesDir, name, 'meta.json'), 'utf8')).slug || name;
+  } catch {
+    return name;
+  }
+};
 const pageSlugs = fs.existsSync(pagesDir)
   ? fs.readdirSync(pagesDir, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)
     .filter((name) => fs.existsSync(path.join(pagesDir, name, 'meta.json')))
+    .map(slugOf)
   : [];
 
 router.get('/:page', (req, res, next) => {
