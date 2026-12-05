@@ -39,6 +39,10 @@ body {
   scroll-behavior: smooth;
 }
 
+body.landing {
+  margin: 0;
+}
+
 a {
   color: black;
 }

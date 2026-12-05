@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import styles from "./header.module.css";
 import { toNoteId, toNoteTitle, toCategoryTitle, toCategoryId } from "../../utils/text";
 import { parseContent } from "@utils/content";
+import { LinkLabel } from "@ui";
 import { BASE_PATH, NOTES_LIMIT } from "@constants";
 import { LISTS as PAGE_LISTS } from "@pages/projects";
 
@@ -237,7 +238,7 @@ const Header = ({
             ))}
             {LINKS.map(link => (
               <div key={link.name}>
-                <a href={link.url} target="_blank" rel="noopener">{link.name}</a>
+                <a href={link.url} target="_blank" rel="noopener"><LinkLabel name={link.name} url={link.url} /></a>
               </div>
             ))}
           </div>
