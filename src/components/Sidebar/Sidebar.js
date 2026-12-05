@@ -4,19 +4,19 @@ import { toNoteId, toNoteTitle, toCategoryTitle, toCategoryId } from "../../util
 import { parseContent } from "@utils/content";
 import { LinkLabel } from "@ui";
 import { BASE_PATH, NOTES_LIMIT } from "@constants";
-import { LISTS as PAGE_LISTS } from "@pages/projects";
 
 const APP_NAME = process.env.REACT_APP_NAME || "";
 const APP_SUBTITLE = process.env.REACT_APP_SUBTITLE || "";
 const SITE_URL = process.env.REACT_APP_SITE_URL || "";
 const USE_SEARCH = process.env.REACT_APP_USE_SEARCH === "true";
+// REACT_APP_LINKS, in order: name=url;name=url. A url starting with "/" is a
+// page of this site, such as /apps, and opens in the same tab; any other
+// opens in a new one.
 const LINKS = (process.env.REACT_APP_LINKS || "").split(";").map(link => {
   const [name, url] = link.split("=").map(part => part.trim());
-  return { name, url };
+  const local = !!url && url.startsWith("/");
+  return { name, url: local ? `${BASE_PATH}${url}` : url, local };
 }).filter(link => link.name && link.url);
-// The site's own list pages, such as /apps, opened in the same tab ahead of
-// the outside links. None when the deployment has no src/pages.
-const LIST_LINKS = (PAGE_LISTS || []).map(list => ({ name: list.name, url: `${BASE_PATH}${list.path}` }));
 
 const Sidebar = ({
   index = {},
@@ -235,18 +235,17 @@ const Sidebar = ({
         </div>
       )}
 
-      {(LINKS.length > 0 || LIST_LINKS.length > 0) && (
+      {LINKS.length > 0 && (
         <div className={styles.linksContainer}>
           <div className={styles.linksLabel}>links</div>
           <div className={styles.links}>
-            {LIST_LINKS.map(link => (
-              <div key={link.url}>
-                <a href={link.url}>{link.name}</a>
-              </div>
-            ))}
             {LINKS.map(link => (
               <div key={link.name}>
-                <a href={link.url} target="_blank" rel="noopener"><LinkLabel name={link.name} url={link.url} /></a>
+                {link.local ? (
+                  <a href={link.url}>{link.name}</a>
+                ) : (
+                  <a href={link.url} target="_blank" rel="noopener"><LinkLabel name={link.name} url={link.url} /></a>
+                )}
               </div>
             ))}
           </div>
