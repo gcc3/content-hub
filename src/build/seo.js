@@ -47,7 +47,7 @@ const applicationLd = (project) => {
     description: project.description,
     url: absolute(project.path),
     applicationCategory: project.category,
-    operatingSystem: project.os,
+    ...(project.os ? { operatingSystem: project.os } : {}),
     ...(project.keywords ? { keywords: project.keywords } : {}),
     ...(project.image ? { screenshot: absolute(project.image) } : {}),
     ...(repository.download ? { downloadUrl: repository.download } : {}),
