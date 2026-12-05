@@ -211,6 +211,8 @@ const write = (name, contents) => {
   console.log(`  ${path.relative(ROOT, path.join(OUT_DIR, name))} (${contents.length} bytes)`);
 };
 
+// Start empty: a page that was removed must not keep being served from here.
+fs.rmSync(OUT_DIR, { recursive: true, force: true });
 fs.mkdirSync(OUT_DIR, { recursive: true });
 
 console.log("Prerendering...");
