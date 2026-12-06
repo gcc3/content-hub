@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import Markdown from "@ui/Markdown";
 import { toCategoryTitle, toNoteId, toCategoryId, fromAnchorId } from "@utils/text";
 import { parseContent, parseContent_ } from "@utils/content";
+import { track } from "@utils/track";
 import styles from "./content.module.css";
 import { Copyright } from "@components";
 import clx from "clsx";
@@ -28,6 +29,7 @@ const Content = ({ content_ = "", reload = 0, index = {} }) => {
   const headerClickHandler = (content) => {
     globalThis.content = parseContent_(content);
     setContent(content);
+    track("view_content", { type: content.type, content: globalThis.content });
   };
 
   // An in-page link such as [Pob](#utils:pob)
@@ -45,6 +47,7 @@ const Content = ({ content_ = "", reload = 0, index = {} }) => {
 
     globalThis.content = parseContent_(target);
     setContent(target);
+    track("view_content", { type: target.type, content: globalThis.content });
   };
 
   if (content.type === "null") {

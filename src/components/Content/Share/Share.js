@@ -1,10 +1,12 @@
 import ActionButton from "@ui/ActionButton";
+import { track } from "@utils/track";
 
 const Share = ({ content_, showToast }) => {
   const handleShare = () => {
     const url = `${window.location.origin}${window.location.pathname}?content=${encodeURIComponent(content_)}`;
     navigator.clipboard.writeText(url);
     showToast("Link copied to clipboard!");
+    track("share");
   };
 
   return (

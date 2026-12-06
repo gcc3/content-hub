@@ -4,6 +4,7 @@ import ActionButton from "@ui/ActionButton";
 import Modal from "@ui/Modal";
 import styles from "./comment.module.css";
 import { BASE_PATH } from "@constants";
+import { track } from "@utils/track";
 
 const Comment = ({ content_, showToast }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -100,6 +101,7 @@ const Comment = ({ content_, showToast }) => {
 
       await loadComments();
       showToast?.("Comment submitted!");
+      track("submit_comment");
       handleClose();
     } catch (err) {
       console.error("Failed to submit comment:", err);

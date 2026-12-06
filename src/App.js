@@ -6,6 +6,7 @@ import styles from "./app.module.css";
 import { clearHash } from "@utils/hash";
 import { parseContent } from "@utils/content";
 import { isMobile } from "@utils/mobile";
+import { track } from "@utils/track";
 import { BASE_PATH, SITE_TITLE } from "@constants";
 import home from "@pages/home.json";
 const USE_REALTIME = process.env.REACT_APP_USE_REALTIME === "true";
@@ -93,6 +94,7 @@ const App = () => {
             onSetContent={(content) => {
               globalThis.content = content;
               setContent(content);
+              track("view_content", { type: parseContent(content).type, content });
               console.log("content:", content);
             }}
             onCollapse={() => setIsSidebarCollapsed(true)}
@@ -105,6 +107,7 @@ const App = () => {
           onSetContent={(content) => {
             globalThis.content = content;
             setContent(content);
+            track("view_content", { type: parseContent(content).type, content });
             console.log("content:", content);
           }}
         />
