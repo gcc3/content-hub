@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const express = require('express');
 const { noteListing } = require('./utils/note');
+const { resolveNotesDir } = require('./utils/notes-dir');
 const { createRealtimeWatcher } = require('./utils/realtime');
 
 const app = express();
@@ -10,7 +11,13 @@ const port = process.env.PORT || 3000;
 const corsOrigin = process.env.CORS_ORIGIN || '*';
 const basePath = (process.env.BASE_PATH || '').replace(/\/$/, '');
 const publicDir = path.join(__dirname, '../public');
-const notesDir = path.join(publicDir, 'notes');
+// public/notes, or wherever NOTES in .env points — see src/utils/notes-dir.js.
+const notesDir = resolveNotesDir();
+if (!fs.existsSync(notesDir) || !fs.statSync(notesDir).isDirectory()) {
+  console.error(`Notes folder not found: ${notesDir}`);
+  console.error('Create it, or fix NOTES in .env (leave it empty to use public/notes).');
+  process.exit(1);
+}
 // Written by src/build/prerender.js: one static HTML file per URL, each with
 // its own title, description and content already in it. Missing until the
 // build has run, so every route here falls back to the empty shell. Kept out
@@ -80,6 +87,12 @@ router.get('/api/watch', sseHandler);
 // than the shell express.static would reach for on its own. Dotfiles keep the
 // default handling: the notes live in .markdown/ and .images/ folders, and
 // ignoring dotfiles here takes every note body and image down with it.
+//
+// /notes comes first and ends there: the notes folder may be outside public/
+// (NOTES in .env), and a note missing from it must be a 404 rather than
+// whatever an old public/notes still has under the same name.
+router.use('/notes', express.static(notesDir, { index: false }));
+router.use('/notes', (req, res) => res.sendStatus(404));
 router.use(express.static(publicDir, { index: false }));
 
 // Serve the main page
@@ -193,7 +206,7 @@ router.get('/api/categories/:category/notes', (req, res) => {
 });
 
 // Post a comment for a note
-// Appends to public/notes/.comments.json
+// Appends to .comments.json in the notes folder
 router.post('/api/comments', (req, res) => {
   const { content, email, comment } = req.body || {};
   if (!email || !comment) {
@@ -262,6 +275,7 @@ app.listen(port, () => {
   ];
   console.log(`Webapp endpoint: ${pageUrl}`);
   console.log(`API endpoint: ${apiBaseUrl}`);
+  console.log(`Notes folder: ${notesDir}`);
   console.log('\nAvailable APIs:');
   apiEndpoints.forEach((endpoint) => {
     console.log(`- ${endpoint}`);

@@ -81,7 +81,9 @@ module.exports = (_, argv = {}) => {
             liveReload: true,
             proxy: [
                 {
-                    context: ['/api'],
+                    /** /notes too: the notes folder may be outside public/
+                     * (NOTES in .env), and only the Express server knows where */
+                    context: ['/api', '/notes'],
                     target: `http://localhost:${process.env.PORT || 3180}`,
                 }
             ],

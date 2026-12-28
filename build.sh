@@ -7,7 +7,8 @@ set -e
 bash pull.sh
 npm run build
 
-if [ -f public/notes/note.sh ]; then
+notes_dir="$(bash notes-dir.sh)"
+if [ -f "$notes_dir/note.sh" ]; then
   # Note formatting is content-side; a hiccup there should not block a deploy.
-  (cd public/notes && bash note.sh) || echo "note.sh failed, continuing." >&2
+  (cd "$notes_dir" && bash note.sh) || echo "note.sh failed, continuing." >&2
 fi

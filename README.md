@@ -30,6 +30,7 @@ You can use PM2 to keep the server alive:
 
 Content  
 Simply write and put the markdown files in the `notes/[category]/*.md` directory.  
+The notes are loaded from `public/notes`, or from the folder `NOTES` in `.env` points to.  
 Category folders and note files will be loaded to index.  
 
 Scripts  
@@ -165,6 +166,12 @@ PAGES_REPO
 Used to set the landing pages repo, cloned into `src/pages` by `pull.sh`.  
 For example `https://github.com/gcc3/gcc3-pages`.  
 Empty by default, and pages are skipped when it is unset.  
+
+NOTES  
+Used to set the folder the notes are loaded from.  
+Any path on the machine, for example a notes repo cloned somewhere else: `NOTES=/home/me/my-notes`.  
+Absolute, `~/...`, or relative to this project.  
+Empty by default, and the notes are loaded from `public/notes`.  
 
 REACT_APP_BASE_PATH  
 Used to set the base path for the app.  
