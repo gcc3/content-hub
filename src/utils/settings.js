@@ -1,0 +1,107 @@
+const fs = require('fs');
+const path = require('path');
+const { resolveNotesDir } = require('./notes-dir');
+
+const SETTINGS_FILE = path.join(__dirname, '../../settings.json');
+
+// A site_path is a URL, so every segment has to be a plain one, and it cannot
+// run into a path the site or another entry already answers at: api and note
+// are what every entry serves under its own path (notes too — the old URL of
+// the note files, still redirected), and the site's static files sit under
+// the other two.
+const SEGMENT = /^[A-Za-z0-9_-]+$/;
+const RESERVED_ANYWHERE = ['api', 'note', 'notes'];
+const RESERVED_FIRST = ['assets', 'fonts'];
+
+// settings.json as it is written, or {} when there is none. A file that does
+// not parse throws: the person who wrote it should hear about it rather than
+// find their notes replaced by the default ones.
+function readSettings(file = SETTINGS_FILE) {
+  if (!fs.existsSync(file)) {
+    return {};
+  }
+  let settings;
+  try {
+    settings = JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch (err) {
+    throw new Error(`settings.json is not valid JSON: ${err.message}`);
+  }
+  if (!settings || typeof settings !== 'object') {
+    return {};
+  }
+  if (settings.notes !== undefined && !Array.isArray(settings.notes)) {
+    throw new Error('settings.json: "notes" must be a list of { "site_path", "note_path" }');
+  }
+  return settings;
+}
+
+// A "site_path" as written — ".", "./", "./docs/abc", "docs/abc", "/docs/abc/" —
+// as the URL path below the site root with no slash at either end: "" for the
+// root, "docs/abc". null when it is not a string.
+function normalizePath(value) {
+  if (typeof value !== 'string') {
+    return null;
+  }
+  return value.trim().split('/').filter((segment) => segment && segment !== '.').join('/');
+}
+
+const entriesOf = (settings) => (settings.notes || [])
+  .map((entry) => ({ entry, urlPath: normalizePath(entry && entry.site_path) }));
+
+// The folder the notes at / are read from: the entry whose site_path is "." (or
+// "./"), or public/note when settings.json has none.
+function rootNotesDir(settings = readSettings()) {
+  const root = entriesOf(settings).find(({ urlPath }) => urlPath === '');
+  const notePath = root && root.entry.note_path;
+  return resolveNotesDir(typeof notePath === 'string' ? notePath : '');
+}
+
+// The entries of "notes" below the root: [{ sitePath, notesDir }], sitePath as
+// normalizePath gives it. Each is one more set of notes, read from its own folder anywhere
+// on the machine and served at /<site_path>, next to the root notes at /.
+//
+// A single bad entry is reported and skipped, so one wrong path does not take
+// the rest of the site down with it. The root is not in the list — it is not
+// optional, so rootNotesDir answers for it and the server refuses to start
+// without it.
+function loadNoteSites({ taken = [], settings = readSettings() } = {}) {
+  const sites = [];
+  const skip = (entry, reason) =>
+    console.error(`settings.json: site_path ${JSON.stringify(entry && entry.site_path)} skipped: ${reason}`);
+
+  let hasRoot = false;
+  for (const { entry, urlPath } of entriesOf(settings)) {
+    if (urlPath === '') {
+      if (hasRoot) skip(entry, 'the root is set twice, the first one is used');
+      hasRoot = true;
+      continue;
+    }
+
+    const segments = urlPath === null ? [] : urlPath.split('/');
+    const lower = segments.map((segment) => segment.toLowerCase());
+    const notePath = entry && entry.note_path;
+    if (urlPath === null) {
+      skip(entry, '"site_path" is missing');
+    } else if (!segments.every((segment) => SEGMENT.test(segment))) {
+      skip(entry, 'it may only hold letters, digits, - and _ between the slashes');
+    } else if (lower.some((segment) => RESERVED_ANYWHERE.includes(segment)) || RESERVED_FIRST.includes(lower[0])) {
+      skip(entry, `/${urlPath} is used by the site itself`);
+    } else if (taken.some((slug) => slug.toLowerCase() === urlPath.toLowerCase())) {
+      skip(entry, `/${urlPath} is a landing page`);
+    } else if (sites.some((site) => site.sitePath.toLowerCase() === urlPath.toLowerCase())) {
+      skip(entry, 'it is used twice, the first one is used');
+    } else if (typeof notePath !== 'string' || !notePath.trim()) {
+      skip(entry, '"note_path" is missing');
+    } else {
+      const notesDir = resolveNotesDir(notePath);
+      if (!fs.existsSync(notesDir) || !fs.statSync(notesDir).isDirectory()) {
+        skip(entry, `note folder not found: ${notesDir}`);
+      } else {
+        sites.push({ sitePath: urlPath, notesDir });
+      }
+    }
+  }
+  return sites;
+}
+
+module.exports = { readSettings, rootNotesDir, loadNoteSites };

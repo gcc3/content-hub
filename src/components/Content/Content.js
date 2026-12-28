@@ -6,7 +6,7 @@ import { track } from "@utils/track";
 import styles from "./content.module.css";
 import { Copyright } from "@components";
 import clx from "clsx";
-import { NOTES_LIMIT, BASE_PATH } from "@constants";
+import { NOTES_LIMIT, NOTES_BASE, SITE_PREFIX } from "@constants";
 import { Toast, showToast } from "@ui";
 import Share from "./Share";
 import Comment from "./Comment";
@@ -64,9 +64,9 @@ const Content = ({ content_ = "", reload = 0, index = {} }) => {
       // Fetch the note content
       let url = "";
       if (content.category === "__root__") {
-        url = `${BASE_PATH}/notes/${content.note}`;
+        url = `${NOTES_BASE}/note/${content.note}`;
       } else {
-        url = `${BASE_PATH}/notes/${content.category}/${content.note}`;
+        url = `${NOTES_BASE}/note/${content.category}/${content.note}`;
       }
       fetch(url)
         .then(async response => {
@@ -103,7 +103,7 @@ const Content = ({ content_ = "", reload = 0, index = {} }) => {
     if (content.type === "category") {
       setLoading(true);
 
-      fetch(`${BASE_PATH}/api/categories/${content.category}/notes`)
+      fetch(`${NOTES_BASE}/api/categories/${content.category}/notes`)
         .then(response => response.json())
         .then(data => {
           const notes_ = data || [];
@@ -114,9 +114,9 @@ const Content = ({ content_ = "", reload = 0, index = {} }) => {
             try {
               let url = "";
               if (content.category === "__root__") {
-                url = `${BASE_PATH}/notes/${note_}`;
+                url = `${NOTES_BASE}/note/${note_}`;
               } else {
-                url = `${BASE_PATH}/notes/${content.category}/${note_}`;
+                url = `${NOTES_BASE}/note/${content.category}/${note_}`;
               }
 
               const response = await fetch(url);
@@ -160,21 +160,21 @@ const Content = ({ content_ = "", reload = 0, index = {} }) => {
     if (content.type === "categories") {
       setLoading(true);
 
-      fetch(`${BASE_PATH}/api/categories`)
+      fetch(`${NOTES_BASE}/api/categories`)
         .then(response => response.json())
         .then(categories => {
           const categories_ = categories || [];
 
           return Promise.all(categories_.map(async category_ => {
             try {
-              const notesResponse = await fetch(`${BASE_PATH}/api/categories/${category_}/notes`);
+              const notesResponse = await fetch(`${NOTES_BASE}/api/categories/${category_}/notes`);
               const notes_ = await notesResponse.json();
               const limitedNotes = (notes_ || []).slice(0, NOTES_LIMIT);
 
               // Fetch content for each note
               const noteResults = await Promise.all(limitedNotes.map(async note_ => {
                 try {
-                  const response = await fetch(`${BASE_PATH}/notes/${category_}/${note_}`);
+                  const response = await fetch(`${NOTES_BASE}/note/${category_}/${note_}`);
                   if (!response.ok) {
                     throw new Error(`Request failed with status ${response.status}`);
                   }
@@ -233,7 +233,7 @@ const Content = ({ content_ = "", reload = 0, index = {} }) => {
               {categoryNotes.map(note => (
                 <div id={toNoteId(content.category, note.filename)} key={note.filename} className={styles.noteAnchor}>
                   <Markdown
-                    basePath={`/notes/${content.category}/`}
+                    basePath={`${SITE_PREFIX}/note/${content.category}/`}
                     content={{ type: "note", category: content.category, note: note.filename }}
                     onHeaderClick={headerClickHandler}
                     onNoteLinkClick={noteLinkClickHandler}
@@ -262,7 +262,7 @@ const Content = ({ content_ = "", reload = 0, index = {} }) => {
           <div id={toNoteId(content.category, note.filename)}>
             <div className={clx(styles.note, styles.noteAnchor)}>
               <Markdown
-                basePath={`/notes/${content.category}/`}
+                basePath={`${SITE_PREFIX}/note/${content.category}/`}
                 content={{ type: "note", category: content.category, note: note.filename }}
                 onHeaderClick={headerClickHandler}
                 onNoteLinkClick={noteLinkClickHandler}
@@ -297,7 +297,7 @@ const Content = ({ content_ = "", reload = 0, index = {} }) => {
                     {notes.map(note => (
                       <div id={toNoteId(category, note.filename)} key={note.filename} className={styles.noteAnchor}>
                         <Markdown
-                          basePath={`/notes/${category}/`}
+                          basePath={`${SITE_PREFIX}/note/${category}/`}
                           content={{ type: "note", category, note: note.filename }}
                           onHeaderClick={headerClickHandler}
                           onNoteLinkClick={noteLinkClickHandler}

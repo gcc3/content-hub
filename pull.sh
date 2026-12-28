@@ -94,7 +94,7 @@ for dir in "$repo_dir/public"/*/; do
   fi
 done
 
-# NOTES in .env moves the notes out of public/, where the loop above does not
+# The "." entry in settings.json moves the notes out of public/, where the loop above does not
 # look. They are the same content and are pulled the same way.
 notes_dir="$(bash "$repo_dir/notes-dir.sh")"
 case "$notes_dir" in

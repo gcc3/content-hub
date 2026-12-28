@@ -7,7 +7,7 @@ import { clearHash } from "@utils/hash";
 import { parseContent } from "@utils/content";
 import { isMobile } from "@utils/mobile";
 import { track } from "@utils/track";
-import { BASE_PATH, SITE_TITLE } from "@constants";
+import { NOTES_BASE, SITE_TITLE } from "@constants";
 import home from "@pages/home.json";
 const USE_REALTIME = process.env.REACT_APP_USE_REALTIME === "true";
 const DEFAULT_CONTENT = process.env.REACT_APP_DEFAULT_CONTENT || "[categories]";
@@ -39,7 +39,7 @@ const App = () => {
     clearHash();
 
     // Load index
-    fetch(`${BASE_PATH}/api/index`)
+    fetch(`${NOTES_BASE}/api/index`)
       .then(response => response.json())
       .then(data => {
         const index = data || {};
@@ -56,7 +56,7 @@ const App = () => {
         setReload(k => k + 1);
         showToast("Content updated.");
       }
-      const es = new EventSource(`${BASE_PATH}/api/watch`);
+      const es = new EventSource(`${NOTES_BASE}/api/watch`);
       es.onmessage = (event) => {
         const message = event.data;
 

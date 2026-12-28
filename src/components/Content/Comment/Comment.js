@@ -3,7 +3,7 @@ import { useCallback, useEffect } from "react";
 import ActionButton from "@ui/ActionButton";
 import Modal from "@ui/Modal";
 import styles from "./comment.module.css";
-import { BASE_PATH } from "@constants";
+import { NOTES_BASE } from "@constants";
 import { track } from "@utils/track";
 
 const Comment = ({ content_, showToast }) => {
@@ -18,7 +18,7 @@ const Comment = ({ content_, showToast }) => {
 
   const loadComments = useCallback(async () => {
     try {
-      const response = await fetch(`${BASE_PATH}/api/comments/${encodeURIComponent(content_)}`);
+      const response = await fetch(`${NOTES_BASE}/api/comments/${encodeURIComponent(content_)}`);
       if (!response.ok) {
         throw new Error(`Request failed with status ${response.status}`);
       }
@@ -89,7 +89,7 @@ const Comment = ({ content_, showToast }) => {
 
     setSubmitting(true);
     try {
-      const response = await fetch(`${BASE_PATH}/api/comments`, {
+      const response = await fetch(`${NOTES_BASE}/api/comments`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ content: content_, email: email.trim(), comment: comment.trim() }),

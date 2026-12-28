@@ -18,20 +18,20 @@ echo "[3/6] Installing dependencies..."
 # devDependencies — taking webpack with them, so the build below cannot run.
 npm install --include=dev
 
-# public/notes unless NOTES in .env points somewhere else. A folder of our own
-# is created; one named by NOTES is somebody else's to create, so a missing one
-# is said rather than quietly replaced with an empty folder.
-notes_dir="$(bash notes-dir.sh)"
-echo "[4/6] Checking notes folder ($notes_dir)..."
-if [ "$notes_dir" = "$(pwd)/public/notes" ]; then
-  mkdir -p public/notes
+# public/note unless the "." entry in settings.json points somewhere else. A folder
+# of our own is created; one named there is somebody else's to create, so a
+# missing one is said rather than quietly replaced with an empty folder.
+notes_dir="$(bash notes-dir.sh)" || { echo "  Could not read settings.json." >&2; exit 1; }
+echo "[4/6] Checking note folder ($notes_dir)..."
+if [ "$notes_dir" = "$(pwd)/public/note" ]; then
+  mkdir -p public/note
 elif [ ! -d "$notes_dir" ]; then
-  echo "  Warning: NOTES points to $notes_dir, which does not exist. The server will not start without it." >&2
+  echo "  Warning: the \".\" entry in settings.json points to $notes_dir, which does not exist. The server will not start without it." >&2
 fi
 
 echo "[5/6] Checking note command..."
 if ! command -v note >/dev/null 2>&1; then
-  echo "  Warning: 'note' command not found. note.sh in the notes folder requires it." >&2
+  echo "  Warning: 'note' command not found. note.sh in the note folder requires it." >&2
 else
   echo "  'note' command found."
 fi

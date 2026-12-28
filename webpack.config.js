@@ -5,8 +5,23 @@ const MiniCssExtractPlugin = require("mini-css-extract-plugin");
 const { localIdent } = require("./src/build/local-ident");
 const { PAGES_DIR } = require("./src/build/pages-dir");
 const { assetPath } = require("./src/build/asset-url");
+const { loadNoteSites } = require("./src/utils/settings");
 
 dotenv.config({ path: path.resolve(__dirname, ".env") });
+
+/** The site_path pages from settings.json, for the dev server's proxy below.
+ * Quietly: the server reports what is wrong with the file when it starts. */
+const SITE_PATHS = (() => {
+    const { error } = console;
+    console.error = () => {};
+    try {
+        return loadNoteSites().map((site) => `/${site.sitePath}`);
+    } catch {
+        return [];
+    } finally {
+        console.error = error;
+    }
+})();
 
 /*We are basically telling webpack to take index.js from entry. Then check for all file extensions in resolve. 
 After that apply all the rules in module.rules and produce the output and place it in main.js in the public folder.*/
@@ -62,7 +77,7 @@ module.exports = (_, argv = {}) => {
             static: {
                 directory: path.resolve(__dirname, "public"),
                 watch: {
-                    ignored: [path.resolve(__dirname, "public/notes/**")],
+                    ignored: [path.resolve(__dirname, "public/note/**")],
                 },
             },
             /** "open" 
@@ -81,9 +96,15 @@ module.exports = (_, argv = {}) => {
             liveReload: true,
             proxy: [
                 {
-                    /** /notes too: the notes folder may be outside public/
-                     * (NOTES in .env), and only the Express server knows where */
-                    context: ['/api', '/notes'],
+                    /** /note too: the note folder may be outside public/
+                     * (settings.json), and only the Express server knows where.
+                     * Below a site_path as well — /docs/abc/api and
+                     * /docs/abc/note. And the site_path pages themselves: the
+                     * server sends them with their asset links corrected for
+                     * how deep the path is, which this dev server would not */
+                    context: (pathname) =>
+                        /^(\/[A-Za-z0-9_-]+)*\/(api|notes?)(\/|$)/.test(pathname)
+                        || SITE_PATHS.includes(pathname.replace(/\/$/, "")),
                     target: `http://localhost:${process.env.PORT || 3180}`,
                 }
             ],

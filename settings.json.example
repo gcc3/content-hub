@@ -1,0 +1,7 @@
+{
+  "notes": [
+    { "site_path": ".", "note_path": "/path/to/notes" },
+    { "site_path": "./work", "note_path": "/path/to/work-notes" },
+    { "site_path": "./docs/abc", "note_path": "~/abc-docs" }
+  ]
+}
