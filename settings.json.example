@@ -1,0 +1,8 @@
+{
+  "home_path": "src/pages/home.json",
+  "pages": [
+    { "slug": "pob", "page_path": "src/pages/pob" },
+    { "slug": "rab", "page_path": "~/code/rab/page" },
+    { "slug": "apps", "page_path": "/path/to/apps-page" }
+  ]
+}

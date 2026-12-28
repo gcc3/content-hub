@@ -9,6 +9,9 @@ public/assets/
 # Written by the build: one prerendered page per URL, plus what a crawler asks
 # for before it reads any of them.
 .prerender/
+# The modules behind the @pages alias, generated from settings.json.
+.pages/
+settings.json
 public/sitemap.xml
 public/robots.txt
 public/notes/*

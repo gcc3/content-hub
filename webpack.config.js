@@ -3,10 +3,25 @@ const webpack = require("webpack");
 const dotenv = require("dotenv");
 const MiniCssExtractPlugin = require("mini-css-extract-plugin");
 const { localIdent } = require("./src/build/local-ident");
-const { PAGES_DIR } = require("./src/build/pages-dir");
+const { REGISTRY_DIR, writeRegistry } = require("./src/build/pages");
 const { assetPath } = require("./src/build/asset-url");
 
 dotenv.config({ path: path.resolve(__dirname, ".env") });
+
+/** The landing pages are listed in settings.json and can sit anywhere on the
+ * machine; this writes the modules behind the @pages alias from that list.
+ * Once per start: restart after changing settings.json. */
+writeRegistry();
+
+/** .babelrc, said here instead: babel only applies a .babelrc to files below
+ * the folder it is in, and a page may be outside this project. */
+const babelOptions = {
+    babelrc: false,
+    configFile: false,
+    cwd: __dirname,
+    presets: ["@babel/preset-env", "@babel/preset-react"],
+    plugins: ["@babel/plugin-transform-runtime"],
+};
 
 /*We are basically telling webpack to take index.js from entry. Then check for all file extensions in resolve. 
 After that apply all the rules in module.rules and produce the output and place it in main.js in the public folder.*/
@@ -41,8 +56,8 @@ module.exports = (_, argv = {}) => {
              */
             filename: "main.js",
             /** "assetModuleFilename"
-             * an imported page image — src/pages/<page>/assets/… — is emitted
-             * at assets/<page>/…, the same URL the prerender writes for it
+             * an imported page image — <page>/assets/… — is emitted at
+             * assets/<slug>/…, the same URL the prerender writes for it
              */
             assetModuleFilename: (pathData) => assetPath(pathData.filename)
         },
@@ -104,14 +119,18 @@ module.exports = (_, argv = {}) => {
              * This is what enables users to leave off the extension when importing
              */
             extensions: ['.js', '.jsx', '.json'],
+            /** "modules"
+             * a page outside this project has no node_modules above it, so
+             * what it imports is looked up here first
+             */
+            modules: [path.resolve(__dirname, 'node_modules'), 'node_modules'],
             alias: {
                 '@components': path.resolve(__dirname, 'src/components'),
                 '@ui': path.resolve(__dirname, 'src/ui'),
                 '@utils': path.resolve(__dirname, 'src/utils'),
                 '@constants': path.resolve(__dirname, 'src/constants.js'),
-                /** src/pages when it is there, src/pages-fallback when it is
-                 * not — see src/build/pages-dir.js */
-                '@pages': PAGES_DIR,
+                /** generated from settings.json — see src/build/pages.js */
+                '@pages': REGISTRY_DIR,
             }
         },
         plugins: [
@@ -160,7 +179,11 @@ module.exports = (_, argv = {}) => {
                 {
                     test: /\.(js|jsx)$/,    //kind of file extension this rule should look for and apply in test
                     exclude: /node_modules/, //folder to be excluded
-                    use: 'babel-loader' //loader which we are going to use
+                    use: { loader: 'babel-loader', options: babelOptions }, //loader which we are going to use
+                    /** a page may sit in a repo whose package.json says
+                     * "type": "module", where webpack would otherwise insist
+                     * on the extension in every import */
+                    resolve: { fullySpecified: false }
                 },
                 {
                     test: /\.(txt|md)$/i,

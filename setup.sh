@@ -39,9 +39,9 @@ fi
 echo "[6/6] Building..."
 # Say it here rather than leaving it to be noticed in the output: a build with
 # no landing pages is a working site, so it is worth one line that this is what
-# was built. Set PAGES_REPO in .env and run ./pull.sh to get them.
-if [ ! -f src/pages/index.js ]; then
-  echo "  src/pages is absent, building without landing pages."
+# was built. List the pages in settings.json to get them.
+if [ ! -f settings.json ]; then
+  echo "  settings.json is absent, building without landing pages."
 fi
 npm run build || { echo "  Build failed." >&2; exit 1; }
 
