@@ -3,20 +3,23 @@ const path = require('path');
 
 const ROOT = path.join(__dirname, '../..');
 
-// Turns a "note_path" from settings.json into a folder. It may point
-// anywhere on the machine — a notes repo cloned somewhere else, say — and
-// public/note is used when it is empty. A relative path is taken from the
-// project root rather than from wherever the server was started, and a leading
-// ~ is the home folder, which nothing expands for a value read from a file.
-function resolveNotesDir(value) {
-  const notes = (value || '').trim();
-  if (!notes) {
-    return path.join(ROOT, 'public/note');
+// A path as settings.json writes one — a note_path, a page_path, home_path. It
+// may point anywhere on the machine. A relative path is taken from the project
+// root rather than from wherever the server was started, and a leading ~ is
+// the home folder, which nothing expands for a value read from a file.
+function resolvePath(value) {
+  const text = value.trim();
+  if (text === '~' || text.startsWith('~/')) {
+    return path.join(os.homedir(), text.slice(1));
   }
-  if (notes === '~' || notes.startsWith('~/')) {
-    return path.join(os.homedir(), notes.slice(1));
-  }
-  return path.resolve(ROOT, notes);
+  return path.resolve(ROOT, text);
 }
 
-module.exports = { resolveNotesDir };
+// Turns a "note_path" from settings.json into a folder — a notes repo cloned
+// somewhere else, say. public/note is used when it is empty.
+function resolveNotesDir(value) {
+  const notes = (value || '').trim();
+  return notes ? resolvePath(notes) : path.join(ROOT, 'public/note');
+}
+
+module.exports = { ROOT, resolvePath, resolveNotesDir };

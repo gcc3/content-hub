@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const express = require('express');
 const { noteListing } = require('./utils/note');
+const { loadPages } = require('./build/pages');
 const { createRealtimeWatcher } = require('./utils/realtime');
 const { readSettings, rootNotesDir, loadNoteSites } = require('./utils/settings');
 
@@ -102,27 +103,12 @@ router.get('/', (req, res) => {
   res.sendFile(prerendered('index'));
 })
 
-// Landing pages: one per folder in src/pages, served at /<folder> (e.g. /liveboard).
-// Each gets the copy of itself the build rendered, so the page has a title and
-// its words in it before the bundle arrives and takes over.
-const pagesDir = path.join(__dirname, 'pages');
-// A page is a folder that describes itself: src/pages also holds common/, which
-// is shared parts rather than anything with a URL. Its URL is the folder's name
-// unless its meta.json gives a slug — _apps is served at /apps.
-const slugOf = (name) => {
-  try {
-    return JSON.parse(fs.readFileSync(path.join(pagesDir, name, 'meta.json'), 'utf8')).slug || name;
-  } catch {
-    return name;
-  }
-};
-const pageSlugs = fs.existsSync(pagesDir)
-  ? fs.readdirSync(pagesDir, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => entry.name)
-    .filter((name) => fs.existsSync(path.join(pagesDir, name, 'meta.json')))
-    .map(slugOf)
-  : [];
+// Landing pages: the ones settings.json lists, each served at /<slug> (e.g.
+// /liveboard). Each gets the copy of itself the build rendered, so the page has
+// a title and its words in it before the bundle arrives and takes over.
+const configured = loadPages(settings);
+configured.errors.forEach((error) => console.error(error));
+const pageSlugs = configured.pages.map((page) => page.slug);
 
 router.get('/:page', (req, res, next) => {
   if (!pageSlugs.includes(req.params.page)) {

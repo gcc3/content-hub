@@ -15,7 +15,7 @@ const fs = require("fs");
 const path = require("path");
 const Module = require("module");
 const { localIdent, ROOT } = require("./local-ident");
-const { PAGES_DIR } = require("./pages-dir");
+const { REGISTRY_DIR, writeRegistry } = require("./pages");
 const { assetPath } = require("./asset-url");
 
 const PUBLIC_DIR = path.join(ROOT, "public");
@@ -27,6 +27,10 @@ const PUBLIC_DIR = path.join(ROOT, "public");
 const OUT_DIR = path.join(ROOT, ".prerender");
 const TEMPLATE = path.join(PUBLIC_DIR, "index.html");
 
+// The pages settings.json lists, and the modules behind @pages written from
+// them — the same step webpack.config.js takes before it bundles.
+const CONFIGURED = writeRegistry();
+
 // --- the parts of webpack that node does not have -------------------------
 
 // The aliases from webpack.config.js, resolved the same way here.
@@ -35,7 +39,7 @@ const ALIASES = {
   "@ui": path.join(ROOT, "src/ui"),
   "@utils": path.join(ROOT, "src/utils"),
   "@constants": path.join(ROOT, "src/constants.js"),
-  "@pages": PAGES_DIR,
+  "@pages": REGISTRY_DIR,
 };
 
 const resolveFilename = Module._resolveFilename;
@@ -44,6 +48,19 @@ Module._resolveFilename = function (request, ...rest) {
     (key) => request === key || request.startsWith(`${key}/`),
   );
   if (!alias) {
+    // A page outside this project may have a node_modules of its own above it
+    // — the project it is about — or none at all. Either way what it imports
+    // by name is this project's copy: two Reacts in one render is no React.
+    const from = (rest[0] && rest[0].filename) || "";
+    const outside = from && path.relative(ROOT, from).startsWith("..");
+    const named = outside && !/^[.\/]/.test(request) && !path.isAbsolute(request) && !Module.isBuiltin(request);
+    if (named) {
+      try {
+        return resolveFilename.call(this, request, rest[0], false, { paths: [ROOT] });
+      } catch (error) {
+        // Not installed here; let it be looked for where it was asked from.
+      }
+    }
     return resolveFilename.call(this, request, ...rest);
   }
   const rest_ = request.slice(alias.length + 1);
@@ -87,7 +104,7 @@ require.extensions[".md"] = readAsString;
 // runtime transform; here the only reader is this node process.
 require("@babel/register")({
   cwd: ROOT,
-  only: [path.join(ROOT, "src")],
+  only: [path.join(ROOT, "src"), REGISTRY_DIR, ...CONFIGURED.map((entry) => entry.dir)],
   extensions: [".js", ".jsx"],
   babelrc: false,
   configFile: false,
@@ -234,15 +251,6 @@ LISTS.forEach((list) => {
   }
   write(`${list.slug}.html`, page(listHead(list, PROJECTS), renderToStaticMarkup(React.createElement(Page))));
 });
-
-// A page in src/pages with no entry in projects.js would be prerendered by
-// nobody and listed in no sitemap — quietly, which is the bad way to find out.
-const missing = Object.keys(PAGES).filter(
-  (slug) => ![...PROJECTS, ...LISTS].some((entry) => entry.slug === slug),
-);
-if (missing.length) {
-  throw new Error(`pages missing from src/pages/projects.js: ${missing.join(", ")}`);
-}
 
 fs.writeFileSync(path.join(PUBLIC_DIR, "sitemap.xml"), sitemap(PROJECTS, LISTS), "utf8");
 console.log("  public/sitemap.xml");

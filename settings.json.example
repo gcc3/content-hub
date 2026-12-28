@@ -1,4 +1,10 @@
 {
+  "home_path": "src/pages/home.json",
+  "pages": [
+    { "slug": "pob", "page_path": "src/pages/pob" },
+    { "slug": "rab", "page_path": "~/code/rab/page" },
+    { "slug": "apps", "page_path": "/path/to/apps-page" }
+  ],
   "notes": [
     { "site_path": ".", "note_path": "/path/to/notes" },
     { "site_path": "./work", "note_path": "/path/to/work-notes" },

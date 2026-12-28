@@ -13,9 +13,11 @@ const SEGMENT = /^[A-Za-z0-9_-]+$/;
 const RESERVED_ANYWHERE = ['api', 'note', 'notes'];
 const RESERVED_FIRST = ['assets', 'fonts'];
 
-// settings.json as it is written, or {} when there is none. A file that does
-// not parse throws: the person who wrote it should hear about it rather than
-// find their notes replaced by the default ones.
+// settings.json as it is written, or {} when there is none: "notes" is read
+// here, "pages" and "home_path" in src/build/pages.js. A file that does not
+// parse throws: the person who wrote it should hear about it rather than find
+// their notes replaced by the default ones, or the site built without its
+// pages.
 function readSettings(file = SETTINGS_FILE) {
   if (!fs.existsSync(file)) {
     return {};
@@ -26,8 +28,11 @@ function readSettings(file = SETTINGS_FILE) {
   } catch (err) {
     throw new Error(`settings.json is not valid JSON: ${err.message}`);
   }
-  if (!settings || typeof settings !== 'object') {
+  if (!settings || typeof settings !== 'object' || Array.isArray(settings)) {
     return {};
+  }
+  if (settings.pages !== undefined && !Array.isArray(settings.pages)) {
+    throw new Error('settings.json: "pages" must be a list of { "slug", "page_path" }');
   }
   if (settings.notes !== undefined && !Array.isArray(settings.notes)) {
     throw new Error('settings.json: "notes" must be a list of { "site_path", "note_path" }');

@@ -33,7 +33,8 @@ Simply write and put the markdown files in the `notes/[category]/*.md` directory
 The notes are loaded from `public/note`, or from the folders set in `settings.json`.  
 
 settings.json  
-Copy `settings.json.example` to `settings.json` to load notes from other folders:  
+Copy `settings.json.example` to `settings.json` to load notes from other folders.  
+The same file lists the landing pages (`pages`, see Landing Pages below); `notes` is the part read here:  
 ```json
 {
   "notes": [
@@ -67,24 +68,42 @@ In case users want to edit the notes directly on the server.
 Landing Pages
 -------------
 
-Each folder in `src/pages/` is a landing page served at `/<folder>`, e.g. `/pob`.  
-A page folder holds its own components, styles, `strings.js` and `meta.json`.  
+A landing page is a folder that holds its own components, styles, `strings.js`  
+and `meta.json`. This project only drives them: the pages are listed in  
+`settings.json`, and each is served at `/<slug>`, e.g. `/pob`.  
 
-`src/pages/` is a separate repo, set by `PAGES_REPO` in `.env` and git ignored  
-here. `pull.sh` clones it when the folder is missing and pulls it when it is  
-there, so `setup.sh` gets it before the build. With no `PAGES_REPO` there is  
-nothing to fetch, so `pull.sh` leaves the folder alone and carries on. A  
-`src/pages` that is on disk but is not a clone stops `pull.sh` itself: a folder  
-that cannot be pulled builds as well as one that can, and ships the pages it  
-already held without saying so. Page edits are committed and pushed in that  
-repo, not this one.  
+settings.json  
+Copy `settings.json.example` to `settings.json` and list the pages  
+(the same file as the `notes` above, which sit next to `pages` in it):  
 
-Landing pages are optional. Nothing imports `src/pages` by path — the readers  
-go through the `@pages` alias, which `src/build/pages-dir.js` points at  
-`src/pages-fallback/` when the folder is not there. That fallback holds the  
-same three modules with no pages in them, so a deployment without a pages repo  
-builds and serves the content app on its own: one prerendered front page, one  
-URL in the sitemap, every path answered by the app.  
+    {
+      "home_path": "src/pages/home.json",
+      "pages": [
+        { "slug": "pob", "page_path": "src/pages/pob" },
+        { "slug": "rab", "page_path": "~/code/rab/page" }
+      ]
+    }
+
+`page_path` is the page's folder, anywhere on the machine: absolute, `~/...`, or  
+relative to this project. The order of the list is the order the pages are  
+offered in: the sitemap, the front page's structured data and the list pages  
+follow it. `home_path` is the JSON file with the front page's `title` and  
+`description`. `settings.json` is git ignored; rebuild and restart after  
+changing it.  
+
+The build writes the modules behind the `@pages` alias into `.pages/` from that  
+list (`src/build/pages.js`), so nothing is registered by hand. A page reads the  
+list of projects with `import { PROJECTS } from "@pages/projects"`. An entry  
+that cannot be used (folder not found, no `index.js` or `meta.json`, a slug  
+listed twice) stops the build. Without a `settings.json`, or with no `pages` in  
+it, the content app builds and is the whole site.  
+
+Pages repo  
+`PAGES_REPO` in `.env` is a repo of pages that `pull.sh` clones into  
+`src/pages/` (git ignored here) and pulls on every deploy. Its folders are  
+listed in `settings.json` like any other page, e.g. `src/pages/pob`. A  
+`src/pages` that is on disk but is not a clone stops `pull.sh`. Page edits are  
+committed and pushed in that repo, not this one.  
 
 Prerendering  
 `npm run build` bundles the app and then runs `npm run prerender`, which renders  
@@ -103,11 +122,12 @@ webpack and the prerender both call, so the two agree on every name.
 Development keeps `style-loader` and hot reloading.  
 
 Adding a page  
-(in the pages repo)  
-1. Create `src/pages/<slug>/` with a component and a `meta.json`.  
-2. Register the component in `src/pages/index.js`.  
-3. Register the page in `src/pages/projects.js` — this is what puts it in the  
-   sitemap and the prerender. The build fails if it is missing.  
+1. Create the page's folder with an `index.js` (or `index.jsx`) that exports the  
+   component, and a `meta.json`.  
+2. Add `{ "slug", "page_path" }` to `pages` in `settings.json`, then rebuild.  
+
+A page that lists the others instead of being a project, such as `/apps`, says  
+so with `"type": "list"` in its `meta.json`.  
 
 Search metadata  
 The `seo` block in a page's `meta.json` is what a search result is made of:  
@@ -124,7 +144,7 @@ The `seo` block in a page's `meta.json` is what a search result is made of:
 
 `title` is also the English title in `strings.js`, so the browser tab and the  
 search result cannot disagree. The other languages keep their own.  
-The front page's title and description live in `src/pages/home.json`.  
+The front page's title and description live in the file `home_path` names.  
 
 
 Content String
