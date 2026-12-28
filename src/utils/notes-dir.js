@@ -3,7 +3,7 @@ const path = require('path');
 
 const ROOT = path.join(__dirname, '../..');
 
-// A path as settings.json writes one — a note_path, a page_path, home_path. It
+// A path as settings.json writes one — a note_path, a page_path. It
 // may point anywhere on the machine. A relative path is taken from the project
 // root rather than from wherever the server was started, and a leading ~ is
 // the home folder, which nothing expands for a value read from a file.

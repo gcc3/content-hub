@@ -1,3 +1,4 @@
+const fs = require("fs");
 const path = require("path");
 const webpack = require("webpack");
 const dotenv = require("dotenv");
@@ -6,6 +7,7 @@ const { localIdent } = require("./src/build/local-ident");
 const { REGISTRY_DIR, writeRegistry, configuredPages } = require("./src/build/pages");
 const { assetPath } = require("./src/build/asset-url");
 const { loadNoteSites } = require("./src/utils/settings");
+const { relinkShell } = require("./src/utils/shell");
 
 dotenv.config({ path: path.resolve(__dirname, ".env") });
 
@@ -38,6 +40,13 @@ const babelOptions = {
     presets: ["@babel/preset-env", "@babel/preset-react"],
     plugins: ["@babel/plugin-transform-runtime"],
 };
+
+/** Pages served deeper than one segment, for the dev server below: it answers
+ * every page with public/index.html, whose relative links only reach the
+ * bundle from one level down — see src/utils/shell.js. */
+const NESTED_PAGES = configuredPages().pages
+    .map((page) => page.slug)
+    .filter((slug) => slug.includes("/"));
 
 /*We are basically telling webpack to take index.js from entry. Then check for all file extensions in resolve. 
 After that apply all the rules in module.rules and produce the output and place it in main.js in the public folder.*/
@@ -73,7 +82,7 @@ module.exports = (_, argv = {}) => {
             filename: "main.js",
             /** "assetModuleFilename"
              * an imported page image — <page>/assets/… — is emitted at
-             * assets/<slug>/…, the same URL the prerender writes for it
+             * assets/<site_path>/…, the same URL the prerender writes for it
              */
             assetModuleFilename: (pathData) => assetPath(pathData.filename)
         },
@@ -124,6 +133,19 @@ module.exports = (_, argv = {}) => {
                     target: `http://localhost:${process.env.PORT || 3180}`,
                 }
             ],
+            /** "setupMiddlewares"
+             * a landing page at a nested path gets index.html with its links
+             * to the bundle walked back up to the root
+             */
+            setupMiddlewares: (middlewares, devServer) => {
+                NESTED_PAGES.forEach((slug) => {
+                    devServer.app.get(`/${slug}`, (req, res) => {
+                        const html = fs.readFileSync(path.resolve(__dirname, "public/index.html"), "utf8");
+                        res.type("html").send(relinkShell(html, slug.split("/").length));
+                    });
+                });
+                return middlewares;
+            },
             /** "historyApiFallback"
              * landing page paths such as /liveboard are handled by the frontend,
              * so serve index.html instead of a 404

@@ -6,8 +6,7 @@
 // The copy itself lives in each page's meta.json, next to the page it belongs
 // to; this file only knows how to dress it.
 
-const home = require("@pages/home.json");
-const { APP_NAME, SITE_TITLE } = require("../constants");
+const { APP_NAME, SITE_TITLE, SITE_DESCRIPTION } = require("../constants");
 
 const SITE_NAME = APP_NAME || "gcc³";
 const SITE_URL = (process.env.REACT_APP_SITE_URL || "https://gcc3.com").replace(/\/$/, "");
@@ -83,12 +82,12 @@ const homeLd = (projects) => ([
   },
 ]);
 
-// The front page's own copy sits with the pages it introduces, and App.js puts
-// the same title in the tab — a tab and a search result that disagree about
-// what a page is called are two answers to one question. A deployment that
-// names itself in .env is answering that question, so its name wins over the
-// one in home.json; the project pages keep their own titles either way.
-const HOME = { path: "/", ...home, ...(SITE_TITLE ? { title: SITE_TITLE } : {}) };
+// The front page's title and description come from .env — the name the
+// deployment gives itself, and REACT_APP_DESCRIPTION. App.js puts the same
+// title in the tab: a tab and a search result that disagree about what a page
+// is called are two answers to one question. The project pages keep their own
+// titles either way.
+const HOME = { path: "/", title: SITE_TITLE, description: SITE_DESCRIPTION };
 
 // The head for one URL. Everything here is a tag a crawler reads without
 // running a line of JavaScript, which is the whole point of prerendering.

@@ -1,9 +1,8 @@
 {
-  "home_path": "src/pages/home.json",
   "pages": [
-    { "slug": "pob", "page_path": "src/pages/pob" },
-    { "slug": "rab", "page_path": "~/code/rab/page" },
-    { "slug": "apps", "page_path": "/path/to/apps-page" }
+    { "site_path": "./pob", "page_path": "src/pages/pob" },
+    { "site_path": "./rab", "page_path": "~/code/rab/page" },
+    { "site_path": "./docs/apps", "page_path": "/path/to/apps-page" }
   ],
   "notes": [
     { "site_path": ".", "note_path": "/path/to/notes" },

@@ -2,14 +2,14 @@ const fs = require("fs");
 const path = require("path");
 // One reader for settings.json and one rule for the paths in it, shared with
 // the notes — see src/utils/settings.js.
-const { readSettings } = require("../utils/settings");
+const { readSettings, normalizePath, sitePathProblem } = require("../utils/settings");
 const { resolvePath } = require("../utils/notes-dir");
 
 // The landing pages, as settings.json lists them:
 //
 //   "pages": [
-//     { "slug": "pob", "page_path": "src/pages/pob" },
-//     { "slug": "apps", "page_path": "~/code/somewhere/page" }
+//     { "site_path": "./pob", "page_path": "src/pages/pob" },
+//     { "site_path": "./docs/apps", "page_path": "~/code/somewhere/page" }
 //   ]
 //
 // A page is a folder that holds its own component, styles and meta.json, and it
@@ -24,30 +24,32 @@ const ROOT = path.resolve(__dirname, "../..");
 // Generated, git ignored, and what the @pages alias points at.
 const REGISTRY_DIR = path.join(ROOT, ".pages");
 
-// A slug is a URL segment, and it cannot be one the site already answers at.
-const SLUG = /^[A-Za-z0-9_-]+$/;
-const RESERVED = ["api", "note", "notes", "assets", "fonts"];
 const ENTRY_FILES = ["index.js", "index.jsx"];
-const DEFAULT_HOME = { title: "Content Hub", description: "" };
 
-// { pages: [{ slug, dir, meta, list }], errors: [string] }. A bad entry is left
-// out and described in errors: the build stops on them, since a page missing
-// from a finished build is found out late, and the server only reports them,
-// since one wrong path should not take the rest of the site down.
+// { pages: [{ slug, dir, meta, list }], errors: [string] }. slug is the page's
+// site_path as a URL path with no slash at either end — "pob", "docs/abc" — and
+// is what everything downstream names the page by. A bad entry is left out and
+// described in errors: the build stops on them, since a page missing from a
+// finished build is found out late, and the server only reports them, since
+// one wrong path should not take the rest of the site down.
 const loadPages = (settings = readSettings()) => {
   const pages = [];
   const errors = [];
 
   (settings.pages || []).forEach((entry) => {
-    const slug = entry && entry.slug;
+    // "slug" is what site_path was called at first; a settings.json written
+    // then still works.
+    const written = entry && (entry.site_path !== undefined ? entry.site_path : entry.slug);
+    const slug = normalizePath(written);
     const pagePath = entry && entry.page_path;
-    const fail = (reason) => errors.push(`settings.json: page ${JSON.stringify(slug)}: ${reason}`);
+    const fail = (reason) => errors.push(`settings.json: page ${JSON.stringify(written)}: ${reason}`);
 
-    if (typeof slug !== "string" || !SLUG.test(slug)) {
-      return fail('"slug" may only hold letters, digits, - and _');
+    if (slug === "") {
+      return fail("the root is the content app's; a page needs a site_path below it, such as ./pob");
     }
-    if (RESERVED.includes(slug.toLowerCase())) {
-      return fail(`/${slug} is used by the site itself`);
+    const problem = sitePathProblem(slug);
+    if (problem) {
+      return fail(problem);
     }
     if (pages.some((page) => page.slug.toLowerCase() === slug.toLowerCase())) {
       return fail("it is listed twice");
@@ -77,20 +79,6 @@ const loadPages = (settings = readSettings()) => {
   });
 
   return { pages, errors };
-};
-
-// The front page's title and description: the file "home_path" names, which
-// sits with the pages it introduces.
-const loadHome = (settings = readSettings()) => {
-  if (typeof settings.home_path !== "string" || !settings.home_path.trim()) {
-    return DEFAULT_HOME;
-  }
-  const file = resolvePath(settings.home_path);
-  try {
-    return { ...DEFAULT_HOME, ...JSON.parse(fs.readFileSync(file, "utf8")) };
-  } catch (error) {
-    throw new Error(`settings.json: cannot read "home_path" ${file}: ${error.message}`);
-  }
 };
 
 // Read once per process: the build and the server both ask many times, and
@@ -128,7 +116,7 @@ const registryIndex = (pages) => `// Generated from settings.json by src/build/p
 import { BASE_PATH } from "@constants";
 ${pages.map((page, i) => `import Page${i} from ${JSON.stringify(page.dir)};`).join("\n")}
 
-// Landing pages, served at /<slug>.
+// Landing pages, by the path each is served at.
 const PAGES = {
 ${pages.map((page, i) => `  ${JSON.stringify(page.slug)}: Page${i},`).join("\n")}
 };
@@ -171,9 +159,8 @@ export { PROJECTS, LISTS };
 `;
 };
 
-// Writes the modules behind the @pages alias: index.js (slug → component),
-// projects.js (what the sitemap, the heads and /apps are built from) and
-// home.json. With no pages in settings.json they are written all the same,
+// Writes the modules behind the @pages alias: index.js (site_path → component),
+// projects.js (what the sitemap, the heads and /apps are built from). With no pages in settings.json they are written all the same,
 // holding none, so the content app builds and is the whole site.
 const writeRegistry = () => {
   const settings = readSettings();
@@ -186,7 +173,9 @@ const writeRegistry = () => {
   fs.mkdirSync(REGISTRY_DIR, { recursive: true });
   writeIfChanged(path.join(REGISTRY_DIR, "index.js"), registryIndex(pages));
   writeIfChanged(path.join(REGISTRY_DIR, "projects.js"), registryProjects(pages));
-  writeIfChanged(path.join(REGISTRY_DIR, "home.json"), `${JSON.stringify(loadHome(settings), null, 2)}\n`);
+  // home.json was written here while the front page's copy came from
+  // settings.json; nothing reads it now.
+  fs.rmSync(path.join(REGISTRY_DIR, "home.json"), { force: true });
   return pages;
 };
 

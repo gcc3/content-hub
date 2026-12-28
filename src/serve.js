@@ -5,6 +5,7 @@ const express = require('express');
 const { noteListing } = require('./utils/note');
 const { loadPages } = require('./build/pages');
 const { createRealtimeWatcher } = require('./utils/realtime');
+const { relinkShell } = require('./utils/shell');
 const { readSettings, rootNotesDir, loadNoteSites } = require('./utils/settings');
 
 const app = express();
@@ -103,24 +104,36 @@ router.get('/', (req, res) => {
   res.sendFile(prerendered('index'));
 })
 
-// Landing pages: the ones settings.json lists, each served at /<slug> (e.g.
-// /liveboard). Each gets the copy of itself the build rendered, so the page has
-// a title and its words in it before the bundle arrives and takes over.
+// Landing pages: the ones settings.json lists, each served at its site_path
+// (e.g. /liveboard, /docs/abc). Each gets the copy of itself the build
+// rendered, so the page has a title and its words in it before the bundle
+// arrives and takes over.
 const configured = loadPages(settings);
 configured.errors.forEach((error) => console.error(error));
 const pageSlugs = configured.pages.map((page) => page.slug);
 
-router.get('/:page', (req, res, next) => {
-  if (!pageSlugs.includes(req.params.page)) {
-    return next();
-  }
-  // index.html links its assets relatively, so keep the path free of a trailing
-  // slash — and one page one URL, which is also what the canonical tag says.
-  if (req.path.endsWith('/')) {
-    return res.redirect(301, `${basePath}/${req.params.page}`);
-  }
-  return res.sendFile(prerendered(req.params.page));
-})
+// index.html links global.css, main.css and main.js relatively — see
+// src/utils/shell.js. Anything served deeper than one segment gets the shell
+// with those links walked back up to the root.
+const shellAt = (depth) => relinkShell(fs.readFileSync(shell, 'utf8'), depth);
+
+for (const slug of pageSlugs) {
+  const depth = slug.split('/').length;
+  router.get(`/${slug}`, (req, res) => {
+    // Those relative links count from the last slash, so keep the path free of
+    // a trailing one — and one page one URL, which is also what the canonical
+    // tag says.
+    if (req.path.endsWith('/')) {
+      return res.redirect(301, `${basePath}/${slug}`);
+    }
+    const file = path.join(prerenderDir, `${slug}.html`);
+    if (fs.existsSync(file)) {
+      return res.sendFile(file);
+    }
+    // Not built yet: the empty shell, which the bundle fills in.
+    return depth === 1 ? res.sendFile(shell) : res.type('html').send(shellAt(depth));
+  });
+}
 
 // The other entries of "notes" in settings.json: each is one more note folder,
 // served at its site_path with the same app and the same API as the root. A
@@ -134,17 +147,11 @@ try {
   process.exit(1);
 }
 
-// index.html links global.css, main.css and main.js relatively, which lands on
-// the site root from /work but on /docs/ from /docs/abc. A site_path deeper than
-// one segment gets the shell with those links walked back up to the root.
-const shellAt = (depth) => fs.readFileSync(shell, 'utf8')
-  .replace(/(href|src)="(?:\.\/)?(global\.css|main\.css|main\.js)"/g, `$1="${'../'.repeat(depth - 1)}$2"`);
-
 for (const site of noteSites) {
   const depth = site.sitePath.split('/').length;
   const siteRouter = express.Router();
   siteRouter.get('/', (req, res) => {
-    // Same reason as the landing pages: the relative links above count from
+    // Same reason as the landing pages: the shell's relative links count from
     // the last slash, so the URL must not end in one.
     const [pathname, query] = req.originalUrl.split('?');
     if (pathname.endsWith('/')) {

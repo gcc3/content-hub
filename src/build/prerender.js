@@ -17,6 +17,7 @@ const Module = require("module");
 const { localIdent, ROOT } = require("./local-ident");
 const { REGISTRY_DIR, writeRegistry } = require("./pages");
 const { assetPath } = require("./asset-url");
+const { relinkShell } = require("../utils/shell");
 
 const PUBLIC_DIR = path.join(ROOT, "public");
 // Outside public/ on purpose. These are reachable at /pob, not at
@@ -223,7 +224,11 @@ const page = (head, markup) => {
     .replace(ROOT_DIV, () => `<div id="root">${markup}</div>`);
 };
 
-const write = (name, contents) => {
+// A page at /docs/abc is written to docs/abc.html, with the shell's relative
+// links counted back up from where it will be served.
+const write = (name, contents_) => {
+  const contents = relinkShell(contents_, name.split("/").length);
+  fs.mkdirSync(path.dirname(path.join(OUT_DIR, name)), { recursive: true });
   fs.writeFileSync(path.join(OUT_DIR, name), contents, "utf8");
   console.log(`  ${path.relative(ROOT, path.join(OUT_DIR, name))} (${contents.length} bytes)`);
 };

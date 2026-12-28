@@ -14,7 +14,7 @@ const RESERVED_ANYWHERE = ['api', 'note', 'notes'];
 const RESERVED_FIRST = ['assets', 'fonts'];
 
 // settings.json as it is written, or {} when there is none: "notes" is read
-// here, "pages" and "home_path" in src/build/pages.js. A file that does not
+// here, "pages" in src/build/pages.js. A file that does not
 // parse throws: the person who wrote it should hear about it rather than find
 // their notes replaced by the default ones, or the site built without its
 // pages.
@@ -32,7 +32,7 @@ function readSettings(file = SETTINGS_FILE) {
     return {};
   }
   if (settings.pages !== undefined && !Array.isArray(settings.pages)) {
-    throw new Error('settings.json: "pages" must be a list of { "slug", "page_path" }');
+    throw new Error('settings.json: "pages" must be a list of { "site_path", "page_path" }');
   }
   if (settings.notes !== undefined && !Array.isArray(settings.notes)) {
     throw new Error('settings.json: "notes" must be a list of { "site_path", "note_path" }');
@@ -48,6 +48,23 @@ function normalizePath(value) {
     return null;
   }
   return value.trim().split('/').filter((segment) => segment && segment !== '.').join('/');
+}
+
+// What is wrong with a normalized site_path below the root, or null. Shared by
+// the notes and the landing pages: both are served at one.
+function sitePathProblem(urlPath) {
+  if (urlPath === null) {
+    return '"site_path" is missing';
+  }
+  const segments = urlPath.split('/');
+  const lower = segments.map((segment) => segment.toLowerCase());
+  if (!segments.every((segment) => SEGMENT.test(segment))) {
+    return 'it may only hold letters, digits, - and _ between the slashes';
+  }
+  if (lower.some((segment) => RESERVED_ANYWHERE.includes(segment)) || RESERVED_FIRST.includes(lower[0])) {
+    return `/${urlPath} is used by the site itself`;
+  }
+  return null;
 }
 
 const entriesOf = (settings) => (settings.notes || [])
@@ -82,15 +99,10 @@ function loadNoteSites({ taken = [], settings = readSettings() } = {}) {
       continue;
     }
 
-    const segments = urlPath === null ? [] : urlPath.split('/');
-    const lower = segments.map((segment) => segment.toLowerCase());
     const notePath = entry && entry.note_path;
-    if (urlPath === null) {
-      skip(entry, '"site_path" is missing');
-    } else if (!segments.every((segment) => SEGMENT.test(segment))) {
-      skip(entry, 'it may only hold letters, digits, - and _ between the slashes');
-    } else if (lower.some((segment) => RESERVED_ANYWHERE.includes(segment)) || RESERVED_FIRST.includes(lower[0])) {
-      skip(entry, `/${urlPath} is used by the site itself`);
+    const problem = sitePathProblem(urlPath);
+    if (problem) {
+      skip(entry, problem);
     } else if (taken.some((slug) => slug.toLowerCase() === urlPath.toLowerCase())) {
       skip(entry, `/${urlPath} is a landing page`);
     } else if (sites.some((site) => site.sitePath.toLowerCase() === urlPath.toLowerCase())) {
@@ -109,4 +121,4 @@ function loadNoteSites({ taken = [], settings = readSettings() } = {}) {
   return sites;
 }
 
-module.exports = { readSettings, rootNotesDir, loadNoteSites };
+module.exports = { readSettings, normalizePath, sitePathProblem, rootNotesDir, loadNoteSites };
