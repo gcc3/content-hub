@@ -26,7 +26,7 @@ Without a `.` entry, or without a `settings.json`, the root is read from `public
 `repo_path` is optional: the git repo the notes come from, written like `note_path`.  
 When it is set, `pull.sh` pulls that repo, so every restart serves what was last pushed to it.  
 `title` and `subtitle` are optional: what the notes at that `site_path` are called, shown side by side  
-in the sidebar and in the browser tab, e.g. `abc` `docs`. The one left out is taken from `.env`  
+in the sidebar and in the browser tab, e.g. `abc` `docs`. Clicking the title opens that `site_path`. The one left out is taken from `.env`  
 (`REACT_APP_NAME`, `REACT_APP_SUBTITLE`); `""` shows nothing. They are built into the app, so rebuild after changing them.  
 A `site_path` may hold letters, digits, `-` and `_` between the slashes. It cannot be a landing page,  
 contain `api`, `note` or `notes`, or start with `assets` or `fonts`.

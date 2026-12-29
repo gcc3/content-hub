@@ -3,7 +3,7 @@ import styles from "./header.module.css";
 import { toNoteId, toNoteTitle, toCategoryTitle, toCategoryId } from "../../utils/text";
 import { parseContent } from "@utils/content";
 import { LinkLabel } from "@ui";
-import { BASE_PATH, NOTES_LIMIT, APP_NAME, APP_SUBTITLE } from "@constants";
+import { BASE_PATH, NOTES_LIMIT, APP_NAME, APP_SUBTITLE, SITE_PREFIX, NOTES_BASE } from "@constants";
 
 const SITE_URL = process.env.REACT_APP_SITE_URL || "";
 const USE_SEARCH = process.env.REACT_APP_USE_SEARCH === "true";
@@ -164,7 +164,9 @@ const Header = ({
   return (
     <div className={styles.header}>
       <div className={styles.title}>
-        <a href={SITE_URL || window.location.origin} className={styles.linkReset}>
+        {/* The title leads to the front of the notes it names: /pob/docs for
+              the notes there, the site itself for the ones at the root. */}
+          <a href={SITE_PREFIX ? NOTES_BASE : (SITE_URL || window.location.origin)} className={styles.linkReset}>
           <h1 className={styles.brand}>{APP_NAME}</h1>
         </a>
         {APP_SUBTITLE && <div className={styles.subtitle}>{APP_SUBTITLE}</div>}
