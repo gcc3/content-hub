@@ -14,14 +14,16 @@ Copy `settings.json.example` to `settings.json` and list the pages
     {
       "pages": [
         { "site_path": "./pob", "page_path": "src/pages/pob" },
-        { "site_path": "./docs/apps", "page_path": "~/code/rab/page" }
+        { "site_path": "./docs/apps", "page_path": "~/code/rab/page", "repo_path": "~/code/rab" }
       ]
     }
 
 `site_path` is the URL the page is served at, written like the one of a note  
 folder: `./pob` for `/pob`, `./docs/apps` for `/docs/apps`. It cannot be the  
 root (`.`), which is the content app. `page_path` is the page's folder, anywhere on the machine: absolute, `~/...`, or  
-relative to this project. The order of the list is the order the pages are  
+relative to this project. `repo_path` is optional: the git repo the page comes  
+from, written like `page_path`. When it is set, `pull.sh` pulls that repo, so  
+every restart builds the page as it was last pushed. The order of the list is the order the pages are  
 offered in: the sitemap, the front page's structured data and the list pages  
 follow it. `settings.json` is git ignored; rebuild and restart after  
 changing it.  

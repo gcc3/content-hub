@@ -53,8 +53,19 @@ pull_content() {
   fi
 }
 
+# The repos pulled so far, one git root per line, so a repo that settings.json
+# names again — or names twice — is pulled once.
+pulled=""
+mark_pulled() {
+  pulled="$pulled$(git -C "$1" rev-parse --show-toplevel)"$'\n'
+}
+was_pulled() {
+  printf '%s' "$pulled" | grep -Fxq -- "$1"
+}
+
 echo "Pulling source..."
 git -C "$repo_dir" pull
+mark_pulled "$repo_dir"
 
 echo "Pulling pages..."
 # src/pages lives in its own repo and is git ignored here. Without it the
@@ -72,6 +83,7 @@ pages_repo="$(read_env PAGES_REPO)"
 if [ -d "$pages_dir/.git" ]; then
   echo "  Pulling $pages_dir"
   git -C "$pages_dir" pull
+  mark_pulled "$pages_dir"
 elif [ -z "$pages_repo" ]; then
   echo "  PAGES_REPO is not set in .env, so pages are skipped."
 elif [ ! -e "$pages_dir" ] || [ -z "$(ls -A "$pages_dir")" ]; then
@@ -91,6 +103,7 @@ for dir in "$repo_dir/public"/*/; do
   if [ -d "$dir/.git" ]; then
     echo "  Pulling $dir"
     pull_content "$dir"
+    mark_pulled "$dir"
   fi
 done
 
@@ -103,8 +116,30 @@ case "$notes_dir" in
     if [ -d "$notes_dir/.git" ]; then
       echo "  Pulling $notes_dir"
       pull_content "$notes_dir"
+      mark_pulled "$notes_dir"
     fi
     ;;
 esac
+
+# An entry of "pages" or "notes" in settings.json may name the repo it comes
+# from with "repo_path". Those are pulled here, so every restart builds from
+# what was last pushed to each. A repo_path may be any folder inside the repo;
+# the pull is of the whole repo. One that is not a git repo is said and
+# skipped, like any other bad entry: it should not stop the rest of the site.
+echo "Pulling repos from settings.json..."
+repo_dirs="$(node -e 'console.log(require(process.argv[1]).repoDirs().join("\n"))' "$repo_dir/src/utils/settings.js")"
+while IFS= read -r dir; do
+  [ -n "$dir" ] || continue
+  if ! top="$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null)"; then
+    echo "  Warning: repo_path $dir is not a git repo, skipped." >&2
+    continue
+  fi
+  if was_pulled "$top"; then
+    continue
+  fi
+  echo "  Pulling $top"
+  pull_content "$top"
+  mark_pulled "$top"
+done <<< "$repo_dirs"
 
 echo "Pull complete."

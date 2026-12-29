@@ -1,6 +1,6 @@
 const fs = require('fs');
 const path = require('path');
-const { resolveNotesDir } = require('./notes-dir');
+const { resolvePath, resolveNotesDir } = require('./notes-dir');
 
 const SETTINGS_FILE = path.join(__dirname, '../../settings.json');
 
@@ -121,4 +121,20 @@ function loadNoteSites({ taken = [], settings = readSettings() } = {}) {
   return sites;
 }
 
-module.exports = { readSettings, normalizePath, sitePathProblem, rootNotesDir, loadNoteSites };
+// The "repo_path" of every entry, pages and notes alike, as folders: the git
+// repos pull.sh pulls before a build, so a restart serves what was last pushed
+// to each. Optional — an entry without one is left as it is on disk — and
+// listed once however many entries share a repo.
+function repoDirs(settings = readSettings()) {
+  const dirs = [];
+  for (const entry of [...(settings.pages || []), ...(settings.notes || [])]) {
+    const repoPath = entry && entry.repo_path;
+    if (typeof repoPath === 'string' && repoPath.trim()) {
+      const dir = resolvePath(repoPath);
+      if (!dirs.includes(dir)) dirs.push(dir);
+    }
+  }
+  return dirs;
+}
+
+module.exports = { readSettings, normalizePath, sitePathProblem, rootNotesDir, loadNoteSites, repoDirs };

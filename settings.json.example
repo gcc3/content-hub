@@ -1,12 +1,12 @@
 {
   "pages": [
     { "site_path": "./pob", "page_path": "src/pages/pob" },
-    { "site_path": "./rab", "page_path": "~/code/rab/page" },
+    { "site_path": "./rab", "page_path": "~/code/rab/page", "repo_path": "~/code/rab" },
     { "site_path": "./docs/apps", "page_path": "/path/to/apps-page" }
   ],
   "notes": [
     { "site_path": ".", "note_path": "/path/to/notes" },
     { "site_path": "./work", "note_path": "/path/to/work-notes" },
-    { "site_path": "./docs/abc", "note_path": "~/abc-docs" }
+    { "site_path": "./docs/abc", "note_path": "~/abc-docs", "repo_path": "~/abc-docs" }
   ]
 }
