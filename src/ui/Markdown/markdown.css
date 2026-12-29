@@ -149,24 +149,45 @@
   border-top: 1px solid #ddd;
 }
 
+/* The table of simple-ai: a grid of thin lines inside one rounded border, the
+   head told apart by its line alone. */
+.md-root .md-token-table-container {
+  margin: 1rem 0;
+  overflow-x: auto;
+  border: 1.5px solid #aeaeae;
+  border-radius: 8px;
+}
+
 .md-root .md-token-table {
   width: 100%;
-  margin: 1rem 0;
-  border-collapse: collapse;
-}
-
-.md-root .md-token-table-head {
-  background: #fafafa;
-}
-
-.md-root .md-token-table-row {
-  border-bottom: 1px solid #e5e5e5;
+  border-collapse: separate;
+  border-spacing: 0;
 }
 
 .md-root .md-token-table-cell {
-  padding: 0.5rem 0.75rem;
+  padding: 4px 10px;
   text-align: left;
   vertical-align: top;
+  font-weight: normal;
+  border-right: 1.5px solid #aeaeae;
+  border-bottom: 1.5px solid #aeaeae;
+}
+
+.md-root .md-token-table-cell:last-child {
+  border-right: none;
+}
+
+.md-root .md-token-table-body .md-token-table-row:last-child .md-token-table-cell {
+  border-bottom: none;
+}
+
+/* The rest of a note breaks a word anywhere to stay inside the page, which in
+   a table makes a narrow column narrower still — "Butt" over "on". Here a
+   column is as wide as its longest word, and the container scrolls. */
+.md-root .md-token-table .md-token-table-cell,
+.md-root .md-token-table .md-token-table-cell * {
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 .md-root .md-token-table-cell-left {

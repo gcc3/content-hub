@@ -81,7 +81,9 @@ const createMarkedRenderer = () => {
     return `<img class="md-token md-token-image" src="${escapeHtmlAttribute(href)}" alt="${escapeHtmlAttribute(text)}"${titleAttribute}>`;
   };
 
-  renderer.table = (header, body) => `<table class="md-token md-token-table">\n<thead class="md-token md-token-table-head">\n${header}</thead>\n<tbody class="md-token md-token-table-body">\n${body}</tbody>\n</table>\n`;
+  // The table sits in a container: the rounded border is the container's, and a
+  // table wider than the page scrolls inside it instead of widening the page.
+  renderer.table = (header, body) => `<div class="md-token md-token-table-container">\n<table class="md-token md-token-table">\n<thead class="md-token md-token-table-head">\n${header}</thead>\n<tbody class="md-token md-token-table-body">\n${body}</tbody>\n</table>\n</div>\n`;
 
   renderer.tablerow = content => `<tr class="md-token md-token-table-row">\n${content}</tr>\n`;
 
@@ -119,6 +121,12 @@ const resolveRelativeUrls = (html, basePath) => {
   template.content.querySelectorAll("img[src]").forEach(element => {
     const attributeValue = element.getAttribute("src");
     if (!attributeValue) {
+      return;
+    }
+    // An image hosted somewhere else — https://…, //host/…, data: — is
+    // already a whole URL: only one written relative to the note is looked up
+    // in the note's folder.
+    if (/^([a-z][a-z0-9+.-]*:|\/\/)/i.test(attributeValue.trim())) {
       return;
     }
     element.setAttribute("src", BASE_PATH + basePath + attributeValue);
