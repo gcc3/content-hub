@@ -5,8 +5,8 @@
     { "site_path": "./docs/apps", "page_path": "/path/to/apps-page" }
   ],
   "notes": [
-    { "site_path": ".", "note_path": "/path/to/notes" },
+    { "site_path": ".", "note_path": "/path/to/notes", "title": "content-hub", "subtitle": "" },
     { "site_path": "./work", "note_path": "/path/to/work-notes" },
-    { "site_path": "./docs/abc", "note_path": "~/abc-docs", "repo_path": "~/abc-docs" }
+    { "site_path": "./docs/abc", "note_path": "~/abc-docs", "repo_path": "~/abc-docs", "title": "abc", "subtitle": "docs" }
   ]
 }

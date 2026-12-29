@@ -3,10 +3,8 @@ import styles from "./sidebar.module.css";
 import { toNoteId, toNoteTitle, toCategoryTitle, toCategoryId } from "../../utils/text";
 import { parseContent } from "@utils/content";
 import { LinkLabel } from "@ui";
-import { BASE_PATH, NOTES_LIMIT } from "@constants";
+import { BASE_PATH, NOTES_LIMIT, APP_NAME, APP_SUBTITLE } from "@constants";
 
-const APP_NAME = process.env.REACT_APP_NAME || "";
-const APP_SUBTITLE = process.env.REACT_APP_SUBTITLE || "";
 const SITE_URL = process.env.REACT_APP_SITE_URL || "";
 const USE_SEARCH = process.env.REACT_APP_USE_SEARCH === "true";
 // REACT_APP_LINKS, in order: name=url;name=url. A url starting with "/" is a

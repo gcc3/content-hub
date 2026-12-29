@@ -17,14 +17,24 @@ const SITE_PREFIX = (() => {
 // links are built from: those do not move with the site_path.
 const NOTES_BASE = BASE_PATH + SITE_PREFIX;
 
-// What this deployment calls itself. One codebase is served under more than one
-// name — "simple-ai doc" here, "gcc³" on gcc3.com — so the name belongs in .env
-// rather than in the source. SITE_TITLE is the front page's title, in the tab
-// and in a search result alike; DEFAULT_TITLE is what it is when .env names
-// nothing. SITE_DESCRIPTION is the front page's description for a search
-// result, and is left out of the page when it is empty.
-const APP_NAME = process.env.REACT_APP_NAME || '';
-const APP_SUBTITLE = process.env.REACT_APP_SUBTITLE || '';
+// What this set of notes calls itself: a title and a subtitle, "abc" and
+// "docs", shown side by side. Each entry of "notes" in settings.json names its
+// own — the build hands them over as REACT_APP_SITE_TITLES, keyed by site_path,
+// see siteTitles in src/utils/settings.js — and what an entry leaves out is
+// what .env says for the whole deployment. SITE_TITLE is the two together, the
+// title in the tab and in a search result alike; DEFAULT_TITLE is what it is
+// when nothing is named. SITE_DESCRIPTION is the front page's description for
+// a search result, and is left out of the page when it is empty.
+const OWN_TITLES = (() => {
+  try {
+    const titles = JSON.parse(process.env.REACT_APP_SITE_TITLES || '{}');
+    return titles[SITE_PREFIX.slice(1).toLowerCase()] || {};
+  } catch {
+    return {};
+  }
+})();
+const APP_NAME = OWN_TITLES.title ?? (process.env.REACT_APP_NAME || '');
+const APP_SUBTITLE = OWN_TITLES.subtitle ?? (process.env.REACT_APP_SUBTITLE || '');
 const DEFAULT_TITLE = 'Content Hub';
 const SITE_TITLE = [APP_NAME, APP_SUBTITLE].filter(Boolean).join(' ') || DEFAULT_TITLE;
 const SITE_DESCRIPTION = process.env.REACT_APP_DESCRIPTION || '';

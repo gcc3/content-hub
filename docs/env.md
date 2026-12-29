@@ -19,9 +19,11 @@ If the app is served at `https://example.com/docs/`, set `REACT_APP_BASE_PATH=/d
 
 REACT_APP_NAME  
 Used to set the site name.  
+The title of every set of notes that has no `title` of its own in `settings.json`, see [Notes](notes.md).  
 
 REACT_APP_SUBTITLE  
 Used to set the site subtitle.  
+The subtitle of every set of notes that has no `subtitle` of its own in `settings.json`.  
 
 REACT_APP_DESCRIPTION  
 Used to set the front page's description, the text under the title in a search result.  

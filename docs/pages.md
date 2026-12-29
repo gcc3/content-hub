@@ -81,5 +81,6 @@ The `seo` block in a page's `meta.json` is what a search result is made of:
 
 `title` is also the English title in `strings.js`, so the browser tab and the  
 search result cannot disagree. The other languages keep their own.  
-The front page's title is `REACT_APP_NAME` and `REACT_APP_SUBTITLE` from `.env`, and its  
+The front page's title is the `title` and `subtitle` of the `.` entry of `notes` in `settings.json`  
+(`REACT_APP_NAME` and `REACT_APP_SUBTITLE` from `.env` for the one it leaves out), and its  
 description is `REACT_APP_DESCRIPTION`.  

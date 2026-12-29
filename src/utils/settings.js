@@ -121,6 +121,26 @@ function loadNoteSites({ taken = [], settings = readSettings() } = {}) {
   return sites;
 }
 
+// The "title" and "subtitle" of every entry of "notes", by site_path as
+// normalizePath gives it, lowercased — "" is the root: { "docs/abc": { title:
+// "abc", subtitle: "docs" } }. What each set of notes calls itself, in its
+// sidebar and in the tab. Either may be left out, and the one left out is then
+// what .env says (REACT_APP_NAME, REACT_APP_SUBTITLE); an empty string is a
+// value, and shows nothing. Read by the build, which hands the list to the
+// app — see webpack.config.js and src/constants.js.
+function siteTitles(settings = readSettings()) {
+  const titles = {};
+  for (const { entry, urlPath } of entriesOf(settings)) {
+    const key = urlPath === null ? null : urlPath.toLowerCase();
+    if (key === null || key in titles || !entry) continue;
+    const own = {};
+    if (typeof entry.title === 'string') own.title = entry.title.trim();
+    if (typeof entry.subtitle === 'string') own.subtitle = entry.subtitle.trim();
+    if (Object.keys(own).length) titles[key] = own;
+  }
+  return titles;
+}
+
 // The "repo_path" of every entry, pages and notes alike, as folders: the git
 // repos pull.sh pulls before a build, so a restart serves what was last pushed
 // to each. Optional — an entry without one is left as it is on disk — and
@@ -137,4 +157,4 @@ function repoDirs(settings = readSettings()) {
   return dirs;
 }
 
-module.exports = { readSettings, normalizePath, sitePathProblem, rootNotesDir, loadNoteSites, repoDirs };
+module.exports = { readSettings, normalizePath, sitePathProblem, rootNotesDir, loadNoteSites, siteTitles, repoDirs };

@@ -13,9 +13,9 @@ The same file lists the landing pages (`pages`, see [Landing Pages](pages.md)); 
 ```json
 {
   "notes": [
-    { "site_path": ".", "note_path": "/path/to/notes" },
+    { "site_path": ".", "note_path": "/path/to/notes", "title": "content-hub", "subtitle": "" },
     { "site_path": "./work", "note_path": "/path/to/work-notes" },
-    { "site_path": "./docs/abc", "note_path": "~/abc-docs", "repo_path": "~/abc-docs" }
+    { "site_path": "./docs/abc", "note_path": "~/abc-docs", "repo_path": "~/abc-docs", "title": "abc", "subtitle": "docs" }
   ]
 }
 ```
@@ -25,6 +25,9 @@ Without a `.` entry, or without a `settings.json`, the root is read from `public
 `note_path` is any folder on the machine: absolute, `~/...`, or relative to this project.  
 `repo_path` is optional: the git repo the notes come from, written like `note_path`.  
 When it is set, `pull.sh` pulls that repo, so every restart serves what was last pushed to it.  
+`title` and `subtitle` are optional: what the notes at that `site_path` are called, shown side by side  
+in the sidebar and in the browser tab, e.g. `abc` `docs`. The one left out is taken from `.env`  
+(`REACT_APP_NAME`, `REACT_APP_SUBTITLE`); `""` shows nothing. They are built into the app, so rebuild after changing them.  
 A `site_path` may hold letters, digits, `-` and `_` between the slashes. It cannot be a landing page,  
 contain `api`, `note` or `notes`, or start with `assets` or `fonts`.
 The note files are served under `/note/...` (`/work/note/...` for a `site_path`); the old `/notes/...` redirects there.    
