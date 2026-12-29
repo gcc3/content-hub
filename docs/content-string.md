@@ -31,3 +31,14 @@ Refer [.note](https://github.com/lhypds/.note)
 - Root-level content  
 To load the root folder or note in root folder.  
 Use `[category]__root__:` or `[note]__root__:note_name`.  
+
+
+Link id
+-------
+
+Inside a note, another note is linked by its id: `[Note1](#Life:Note1)`, the category and the note  
+without their leading numbers and extension, with `_` for a space in the note's name.  
+A category is `#Life:`.  
+
+The same id opens the note from outside when it is put after the address of the notes:  
+`http://gcc3.com/#Life:Note1`, or `/docs/abc#Category:Note` for notes served at a `site_path`.  

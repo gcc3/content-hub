@@ -18,12 +18,13 @@ const { localIdent, ROOT } = require("./local-ident");
 const { REGISTRY_DIR, writeRegistry } = require("./pages");
 const { assetPath } = require("./asset-url");
 const { relinkShell } = require("../utils/shell");
-const { siteTitles } = require("../utils/settings");
+const { siteTitles, siteLinks } = require("../utils/settings");
 
 // What webpack.config.js does for the bundle: the titles from settings.json,
 // where src/constants.js reads them, so the page written here and the app that
 // takes it over are called the same thing.
 process.env.REACT_APP_SITE_TITLES = JSON.stringify(siteTitles());
+process.env.REACT_APP_SITE_LINKS = JSON.stringify(siteLinks());
 
 const PUBLIC_DIR = path.join(ROOT, "public");
 // Outside public/ on purpose. These are reachable at /pob, not at

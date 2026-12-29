@@ -38,7 +38,8 @@ REACT_APP_COPYRIGHT
 Used to set the site copyright information.  
 
 REACT_APP_LINKS  
-Used to set the site links in the format of `name1:url1,name2:url2`.  
+Used to set the site links in the format of `name1=url1;name2=url2`.  
+The links of every set of notes that has no `links` of its own in `settings.json`, see [Notes](notes.md).  
 
 REACT_APP_USE_SEARCH  
 Enable search.  

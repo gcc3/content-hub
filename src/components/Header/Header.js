@@ -3,18 +3,10 @@ import styles from "./header.module.css";
 import { toNoteId, toNoteTitle, toCategoryTitle, toCategoryId } from "../../utils/text";
 import { parseContent } from "@utils/content";
 import { LinkLabel } from "@ui";
-import { BASE_PATH, NOTES_LIMIT, APP_NAME, APP_SUBTITLE, SITE_PREFIX, NOTES_BASE } from "@constants";
+import { BASE_PATH, LINKS, NOTES_LIMIT, APP_NAME, APP_SUBTITLE, SITE_PREFIX, NOTES_BASE } from "@constants";
 
 const SITE_URL = process.env.REACT_APP_SITE_URL || "";
 const USE_SEARCH = process.env.REACT_APP_USE_SEARCH === "true";
-// REACT_APP_LINKS, in order: name=url;name=url. A url starting with "/" is a
-// page of this site, such as /apps, and opens in the same tab; any other
-// opens in a new one.
-const LINKS = (process.env.REACT_APP_LINKS || "").split(";").map(link => {
-  const [name, url] = link.split("=").map(part => part.trim());
-  const local = !!url && url.startsWith("/");
-  return { name, url: local ? `${BASE_PATH}${url}` : url, local };
-}).filter(link => link.name && link.url);
 
 const Header = ({
   index = {},

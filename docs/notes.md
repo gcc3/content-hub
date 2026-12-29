@@ -15,7 +15,10 @@ The same file lists the landing pages (`pages`, see [Landing Pages](pages.md)); 
   "notes": [
     { "site_path": ".", "note_path": "/path/to/notes", "title": "content-hub", "subtitle": "" },
     { "site_path": "./work", "note_path": "/path/to/work-notes" },
-    { "site_path": "./docs/abc", "note_path": "~/abc-docs", "repo_path": "~/abc-docs", "title": "abc", "subtitle": "docs" }
+    {
+      "site_path": "./docs/abc", "note_path": "~/abc-docs", "repo_path": "~/abc-docs", "title": "abc", "subtitle": "docs",
+      "links": [{ "name": "abc", "url": "/abc" }, { "name": "GitHub", "url": "https://github.com/gcc3/abc" }]
+    }
   ]
 }
 ```
@@ -28,6 +31,11 @@ When it is set, `pull.sh` pulls that repo, so every restart serves what was last
 `title` and `subtitle` are optional: what the notes at that `site_path` are called, shown side by side  
 in the sidebar and in the browser tab, e.g. `abc` `docs`. Clicking the title opens that `site_path`. The one left out is taken from `.env`  
 (`REACT_APP_NAME`, `REACT_APP_SUBTITLE`); `""` shows nothing. They are built into the app, so rebuild after changing them.  
+`links` is optional: the links listed under the notes at that `site_path`, each a `name` and a `url`, in the order written.  
+They take the place of the ones in `.env` (`REACT_APP_LINKS`), which stay the links of every entry that has none of its own; `[]` shows no links.  
+A `url` starting with `/` is a page of this site and opens in the same tab, any other opens in a new one.  
+The same string as in `.env`, `"name=url;name=url"`, is read too. They are built into the app like the titles.  
+A link to a note at another `site_path` ends with the note's link id: `/docs/abc#Category:Note`, see [Content String](content-string.md).  
 A `site_path` may hold letters, digits, `-` and `_` between the slashes. It cannot be a landing page,  
 contain `api`, `note` or `notes`, or start with `assets` or `fonts`.
 The note files are served under `/note/...` (`/work/note/...` for a `site_path`); the old `/notes/...` redirects there.    

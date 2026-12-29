@@ -4,7 +4,8 @@ import { Content, Sidebar, Header } from "./components";
 import { Toast, showToast } from "./ui";
 import styles from "./app.module.css";
 import { clearHash } from "@utils/hash";
-import { parseContent } from "@utils/content";
+import { parseContent, parseContent_ } from "@utils/content";
+import { fromAnchorId } from "@utils/text";
 import { isMobile } from "@utils/mobile";
 import { track } from "@utils/track";
 import { NOTES_BASE, SITE_TITLE } from "@constants";
@@ -16,6 +17,18 @@ if (urlContent) {
   history.replaceState(null, "", window.location.pathname);
 }
 const INITIAL_CONTENT = urlContent || DEFAULT_CONTENT;
+// A link from somewhere else names a note the way a link inside the notes does:
+// /docs/abc#Category:Note. The hash is cleared on load, so it is kept here and
+// opened once the index says which file it is. ?content= wins when both are
+// given, and a hash that names nothing is the front page.
+const INITIAL_ANCHOR = (() => {
+  if (urlContent) return "";
+  try {
+    return decodeURIComponent(window.location.hash.slice(1));
+  } catch {
+    return "";
+  }
+})();
 
 globalThis.content = INITIAL_CONTENT;
 
@@ -43,6 +56,12 @@ const App = () => {
       .then(data => {
         const index = data || {};
         setIndex(index);
+
+        const target = INITIAL_ANCHOR && fromAnchorId(index, INITIAL_ANCHOR);
+        if (target) {
+          globalThis.content = parseContent_(target);
+          setContent(globalThis.content);
+        }
 
         console.log("index:", JSON.stringify(index, null, 2));
         console.log("content:", globalThis.content);

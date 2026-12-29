@@ -39,4 +39,32 @@ const DEFAULT_TITLE = 'Content Hub';
 const SITE_TITLE = [APP_NAME, APP_SUBTITLE].filter(Boolean).join(' ') || DEFAULT_TITLE;
 const SITE_DESCRIPTION = process.env.REACT_APP_DESCRIPTION || '';
 
-export { NOTES_LIMIT, BASE_PATH, SITE_PREFIX, NOTES_BASE, APP_NAME, APP_SUBTITLE, SITE_TITLE, SITE_DESCRIPTION };
+// The links listed under the notes: name and url, in order. REACT_APP_LINKS in
+// .env — name=url;name=url — is what every set of notes shows unless its entry
+// in settings.json has "links" of its own, which the build hands over as
+// REACT_APP_SITE_LINKS, keyed like the titles (see siteLinks in
+// src/utils/settings.js). A url starting with "/" is a page of this site, such
+// as /apps, and opens in the same tab; any other opens in a new one.
+const LINKS = (() => {
+  let links = null;
+  try {
+    const own = JSON.parse(process.env.REACT_APP_SITE_LINKS || '{}')[SITE_PREFIX.slice(1).toLowerCase()];
+    if (Array.isArray(own)) links = own;
+  } catch {
+    links = null;
+  }
+  if (!links) {
+    links = (process.env.REACT_APP_LINKS || '').split(';').map((link) => {
+      const at = link.indexOf('=');
+      return at === -1 ? {} : { name: link.slice(0, at).trim(), url: link.slice(at + 1).trim() };
+    });
+  }
+  return links
+    .filter((link) => link && link.name && link.url)
+    .map(({ name, url }) => {
+      const local = url.startsWith('/');
+      return { name, url: local ? `${BASE_PATH}${url}` : url, local };
+    });
+})();
+
+export { LINKS, NOTES_LIMIT, BASE_PATH, SITE_PREFIX, NOTES_BASE, APP_NAME, APP_SUBTITLE, SITE_TITLE, SITE_DESCRIPTION };

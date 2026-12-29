@@ -6,7 +6,7 @@ const MiniCssExtractPlugin = require("mini-css-extract-plugin");
 const { localIdent } = require("./src/build/local-ident");
 const { REGISTRY_DIR, writeRegistry, configuredPages } = require("./src/build/pages");
 const { assetPath } = require("./src/build/asset-url");
-const { loadNoteSites, siteTitles } = require("./src/utils/settings");
+const { loadNoteSites, siteTitles, siteLinks } = require("./src/utils/settings");
 const { relinkShell } = require("./src/utils/shell");
 
 dotenv.config({ path: path.resolve(__dirname, ".env") });
@@ -30,6 +30,8 @@ const SITE_PATHS = (() => {
  * handed to the app next to the REACT_APP_ values of .env — see
  * src/constants.js. A settings.json that does not parse stops the build. */
 process.env.REACT_APP_SITE_TITLES = JSON.stringify(siteTitles());
+/** The same for the "links" an entry lists: its own, in place of REACT_APP_LINKS. */
+process.env.REACT_APP_SITE_LINKS = JSON.stringify(siteLinks());
 
 /** The landing pages are listed in settings.json and can sit anywhere on the
  * machine; this writes the modules behind the @pages alias from that list.

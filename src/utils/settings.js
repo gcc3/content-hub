@@ -141,6 +141,37 @@ function siteTitles(settings = readSettings()) {
   return titles;
 }
 
+// The "links" of every entry of "notes", by site_path as siteTitles keys them:
+// { "docs/abc": [{ name: "GitHub", url: "https://..." }] }. The links listed
+// under the notes at that site_path, in place of the ones .env gives the whole
+// deployment (REACT_APP_LINKS) — an entry without "links" keeps those, and an
+// empty list shows none. Written as a list of { "name", "url" }, or as one
+// string the way .env writes it: "name=url;name=url". Read by the build, like
+// the titles.
+function siteLinks(settings = readSettings()) {
+  const links = {};
+  for (const { entry, urlPath } of entriesOf(settings)) {
+    const key = urlPath === null ? null : urlPath.toLowerCase();
+    if (key === null || key in links || !entry || entry.links === undefined) continue;
+    let own = entry.links;
+    if (typeof own === 'string') {
+      own = own.split(';').map((link) => {
+        const at = link.indexOf('=');
+        return at === -1 ? null : { name: link.slice(0, at), url: link.slice(at + 1) };
+      });
+    }
+    if (!Array.isArray(own)) {
+      console.error(`settings.json: "links" of site_path ${JSON.stringify(entry.site_path)} skipped: it must be a list of { "name", "url" }`);
+      continue;
+    }
+    links[key] = own
+      .filter((link) => link && typeof link.name === 'string' && typeof link.url === 'string')
+      .map((link) => ({ name: link.name.trim(), url: link.url.trim() }))
+      .filter((link) => link.name && link.url);
+  }
+  return links;
+}
+
 // The "repo_path" of every entry, pages and notes alike, as folders: the git
 // repos pull.sh pulls before a build, so a restart serves what was last pushed
 // to each. Optional — an entry without one is left as it is on disk — and
@@ -157,4 +188,4 @@ function repoDirs(settings = readSettings()) {
   return dirs;
 }
 
-module.exports = { readSettings, normalizePath, sitePathProblem, rootNotesDir, loadNoteSites, siteTitles, repoDirs };
+module.exports = { readSettings, normalizePath, sitePathProblem, rootNotesDir, loadNoteSites, siteTitles, siteLinks, repoDirs };

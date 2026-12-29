@@ -7,6 +7,9 @@
   "notes": [
     { "site_path": ".", "note_path": "/path/to/notes", "title": "content-hub", "subtitle": "" },
     { "site_path": "./work", "note_path": "/path/to/work-notes" },
-    { "site_path": "./docs/abc", "note_path": "~/abc-docs", "repo_path": "~/abc-docs", "title": "abc", "subtitle": "docs" }
+    {
+      "site_path": "./docs/abc", "note_path": "~/abc-docs", "repo_path": "~/abc-docs", "title": "abc", "subtitle": "docs",
+      "links": [{ "name": "abc", "url": "/abc" }, { "name": "GitHub", "url": "https://github.com/gcc3/abc" }]
+    }
   ]
 }
